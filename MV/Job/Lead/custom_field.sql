@@ -1,5 +1,5 @@
 CREATE MATERIALIZED VIEW public.mv_lead_custom_fields AS
-SELECT 
+SELECT DISTINCT ON (ccfv.entity_id, ccfv.customfield_id)
     ccfv.entity_id as lead_id,
     c.workspace_id,
     c.tenant_id,
@@ -27,9 +27,7 @@ SELECT
             )
             FROM job_schema.lead_customfield_option ccfo
             WHERE ccfo.customfield_id = ccf.id
-                AND ccfo.id = ANY(
-                    SELECT jsonb_array_elements_text(ccfv.value_json::jsonb)::uuid
-                )
+                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
                 AND ccfo.status = 'active'
         )
         ELSE ARRAY[]::text[]
@@ -44,9 +42,7 @@ SELECT
                 SELECT string_agg(ccfo.option, ', ')
                 FROM job_schema.lead_customfield_option ccfo
                 WHERE ccfo.customfield_id = ccf.id
-                    AND ccfo.id = ANY(
-                        SELECT jsonb_array_elements_text(ccfv.value_json::jsonb)::uuid
-                    )
+                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
                     AND ccfo.status = 'active'
             )
             ELSE ccfv.value_json::text
@@ -67,7 +63,10 @@ INNER JOIN job_schema.lead_customfield ccf
 INNER JOIN job_schema.leads c
     ON ccfv.entity_id = c.id
     AND c.status NOT IN ('deleted', 'draft')
-WHERE ccfv.status = 'active';
+WHERE ccfv.status = 'active'
+-- Keep only the latest value per entity and custom field
+ORDER BY ccfv.entity_id, ccfv.customfield_id,
+    ccfv.updated_at DESC NULLS LAST, ccfv.created_at DESC NULLS LAST, ccfv.id;
 
 
 CREATE INDEX idx_mv_lead_cf_lead_id
