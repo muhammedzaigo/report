@@ -26,7 +26,7 @@ LIMIT  TO (
     estimate_summary_customfield_value,
     estimate_secondary_customfield_option,
     estimate_secondary_customfield,
-    estimate_secondary_customfield_value
+    estimate_secondary_customfield_value,
 
     inventory_items
     )

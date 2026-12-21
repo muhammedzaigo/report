@@ -12,6 +12,7 @@ SELECT
     l.name AS lead_name,
 
     e.job_id,
+    e.deal_id,
     e.location_id,
     loc.name AS primary_location_name,
 
@@ -22,14 +23,79 @@ SELECT
     e.sales_person_id,
     sales_person.name AS sales_person_name,
 
+    e.estimate_owner_id,
+    estimate_owner.name AS estimate_owner_name,
+
+    e.shipping_address,
+    e.same_as_billing_address,
     e.shipping_location,
+    e.shipping_latitude,
+    e.shipping_longitude,
+    e.shipping_address_line_1,
+    e.shipping_address_line_2,
+    e.shipping_address_city,
+    e.shipping_address_state,
+    e.shipping_address_country,
+    e.shipping_address_zipcode,
     e.billing_location,
+    e.billing_latitude,
+    e.billing_longitude,
+    e.billing_address_line_1,
+    e.billing_address_line_2,
+    e.billing_address_city,
+    e.billing_address_state,
+    e.billing_address_country,
+    e.billing_address_zipcode,
+
+    e.prefix,
+    e.prefix_number,
+    e.number,
     e.estimate_no,
+    e.estimate_type_id,
+    e.delivery_challan_prefix,
+    e.delivery_challan_number,
+    e.delivery_challan_no,
+
+    e.original_estimate_id,
+    e.revised_from_id,
+    e.revision_number,
+    e.is_latest_revision,
+
+    e.signature_file,
+    e.acceptance_method,
+    e.acceptance_name,
+    e.acceptance_phone,
+    e.acceptance_designation,
+    e.accepted_date,
+
     e.expiry_date,
     e.created_date,
     e.reference,
-    e.total,
     e.title,
+    e.customer_notes,
+    e.terms_and_condition_note,
+
+    e.discount_type,
+    e.discount,
+    e.sub_total,
+    e.total,
+    e.is_round_off,
+    e.round_off_amount,
+    e.paid_amount,
+    e.due_amount,
+
+    e.first_reminder_sent,
+    e.second_reminder_sent,
+    e.final_reminder_sent,
+    e.reminder,
+    e.reminder_start_date,
+    e.reminder_end_date,
+    e.reminder_frequency,
+    e.reminder_last_sent_at,
+
+    e.template_id,
+    e.report_url,
+    e.report_updated_at,
 
     e.terms_and_condition_setting_id,
     term.name AS terms_and_condition_name,
@@ -71,6 +137,7 @@ LEFT JOIN job_schema.leads l ON e.lead_id = l.id::text AND l.status = 'active'
 LEFT JOIN user_schema.users created_user ON e.created_by = created_user.id
 LEFT JOIN user_schema.users updated_user ON e.updated_by = updated_user.id
 LEFT JOIN user_schema.users sales_person ON e.sales_person_id = sales_person.id::text
+LEFT JOIN user_schema.users estimate_owner ON e.estimate_owner_id = estimate_owner.id::text
 
 LEFT JOIN LATERAL (
     SELECT jsonb_agg(row_to_json(cf.*)) AS custom_fields

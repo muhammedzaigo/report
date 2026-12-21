@@ -15,6 +15,7 @@ SELECT
     ccfv.value_json,
     ccfv.value_date,
     ccfv.value_time,
+    ccfv.editor,
     
     -- Selected option values for choice types (single_dropdown, multiple_dropdown, radio, checkbox, tag)
     CASE 
