@@ -52,3 +52,11 @@ GROUP BY 1;
 \i Accounting/Invoice/custom_field_secondary.sql
 \i Accounting/Invoice/payments.sql
 \i Accounting/Invoice/invoice.sql
+\i Accounting/Inventory/custom_field.sql
+\i Accounting/Inventory/variants.sql
+\i Accounting/Inventory/inventory.sql
+
+-- Job: Deal (reads job_schema only; run after Job foreign tables include the deal tables)
+\i Job/Deal/custom_field.sql
+\i Job/Deal/forms.sql
+\i Job/Deal/deal.sql

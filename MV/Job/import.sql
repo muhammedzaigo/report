@@ -49,7 +49,17 @@ LIMIT TO (
 
     amc_customfield_option,
     amc_customfield_value,
-    amc_customfield
+    amc_customfield,
+
+    deals,
+    deal_defaultfield_option,
+    deal_settings_pipelines,
+    deal_settings_pipeline_stages,
+    deal_tags,
+    deal_customfield_option,
+    deal_customfield_value,
+    deal_customfield,
+    followups
 )
 FROM SERVER job_server
 INTO job_schema;

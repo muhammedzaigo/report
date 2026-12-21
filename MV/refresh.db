@@ -38,3 +38,11 @@ REFRESH MATERIALIZED VIEW public.mv_task_forms_agg;
 REFRESH MATERIALIZED VIEW public.mv_tasks;
 
 
+
+REFRESH MATERIALIZED VIEW public.mv_deal_custom_fields;
+REFRESH MATERIALIZED VIEW public.mv_deal_forms_agg;
+REFRESH MATERIALIZED VIEW public.mv_deals;
+
+REFRESH MATERIALIZED VIEW public.mv_inventory_item_custom_fields;
+REFRESH MATERIALIZED VIEW public.mv_inventory_item_variants_agg;
+REFRESH MATERIALIZED VIEW public.mv_inventory_items;
