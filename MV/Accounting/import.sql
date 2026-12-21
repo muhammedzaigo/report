@@ -28,7 +28,14 @@ LIMIT  TO (
     estimate_secondary_customfield,
     estimate_secondary_customfield_value,
 
-    inventory_items
-    )
+    inventory_items,
+    inventory_item_detail_and_variants,
+    inventory_item_tags,
+    inventory_item_barcodes,
+    inventory_item_bundle_products,
+    inventory_item_customfield_option,
+    inventory_item_customfield,
+    inventory_item_customfield_value
+)
 FROM SERVER accounting_server
 INTO accounting_schema;

@@ -44,5 +44,5 @@ REFRESH MATERIALIZED VIEW public.mv_deal_forms_agg;
 REFRESH MATERIALIZED VIEW public.mv_deals;
 
 REFRESH MATERIALIZED VIEW public.mv_inventory_item_custom_fields;
-REFRESH MATERIALIZED VIEW public.mv_inventory_item_variants_agg;
+REFRESH MATERIALIZED VIEW public.mv_inventory_item_bundle_products_agg;
 REFRESH MATERIALIZED VIEW public.mv_inventory_items;

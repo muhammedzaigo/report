@@ -53,7 +53,7 @@ GROUP BY 1;
 \i Accounting/Invoice/payments.sql
 \i Accounting/Invoice/invoice.sql
 \i Accounting/Inventory/custom_field.sql
-\i Accounting/Inventory/variants.sql
+\i Accounting/Inventory/bundle_products.sql
 \i Accounting/Inventory/inventory.sql
 
 -- Job: Deal (reads job_schema only; run after Job foreign tables include the deal tables)
