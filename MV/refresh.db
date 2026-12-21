@@ -27,6 +27,8 @@ REFRESH MATERIALIZED VIEW public.mv_asset_custom_fields;
 REFRESH MATERIALIZED VIEW public.mv_assets;
 
 REFRESH MATERIALIZED VIEW public.mv_amc_custom_fields;
+REFRESH MATERIALIZED VIEW public.mv_amc_assets_agg;
+REFRESH MATERIALIZED VIEW public.mv_amc_services_agg;
 REFRESH MATERIALIZED VIEW public.mv_amcs;
 
 REFRESH MATERIALIZED VIEW public.mv_lead_custom_fields;
@@ -46,3 +48,23 @@ REFRESH MATERIALIZED VIEW public.mv_deals;
 REFRESH MATERIALIZED VIEW public.mv_inventory_item_custom_fields;
 REFRESH MATERIALIZED VIEW public.mv_inventory_item_bundle_products_agg;
 REFRESH MATERIALIZED VIEW public.mv_inventory_items;
+
+-- Tracking
+REFRESH MATERIALIZED VIEW public.mv_visit_custom_fields;
+REFRESH MATERIALIZED VIEW public.mv_trip_custom_fields;
+REFRESH MATERIALIZED VIEW public.mv_attendance_custom_fields;
+REFRESH MATERIALIZED VIEW public.mv_visits;
+REFRESH MATERIALIZED VIEW public.mv_trips;
+REFRESH MATERIALIZED VIEW public.mv_attendances;
+
+-- Accounting
+REFRESH MATERIALIZED VIEW public.mv_estimate_custom_fields;
+REFRESH MATERIALIZED VIEW public.mv_estimate_summary_custom_fields;
+REFRESH MATERIALIZED VIEW public.mv_estimate_secondary_custom_fields;
+REFRESH MATERIALIZED VIEW public.mv_estimates;
+
+REFRESH MATERIALIZED VIEW public.mv_invoice_custom_fields;
+REFRESH MATERIALIZED VIEW public.mv_invoice_summary_custom_fields;
+REFRESH MATERIALIZED VIEW public.mv_invoice_secondary_custom_fields;
+REFRESH MATERIALIZED VIEW public.mv_invoice_payments_agg;
+REFRESH MATERIALIZED VIEW public.mv_invoices;
