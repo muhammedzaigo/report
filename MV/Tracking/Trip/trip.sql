@@ -22,13 +22,18 @@ SELECT
     -- --------------------
     -- Visit Info
     -- --------------------
+    v.deal_id,
     v.job_id,
     v.route_id,
     v.task_id,
 
     v.trip_purpose,
     v.from_location,
+    v.from_location_latitude,
+    v.from_location_longitude,
     v.to_location,
+    v.to_location_latitude,
+    v.to_location_longitude,
     v.remarks,
     
     v.start_date,
@@ -40,6 +45,9 @@ SELECT
     v.end_date,
     v.end_time,
     v.trip_status,
+    v.is_full_day,
+    v.idle_duration,
+    v.is_cancelled,
 
     -- --------------------
     -- Meta
@@ -103,7 +111,8 @@ LEFT JOIN LATERAL (
             'value_date', cf.value_date,
             'value_time', cf.value_time,
             'selected_options', cf.selected_options,
-            'searchable_value', cf.searchable_value
+            'searchable_value', cf.searchable_value,
+            'editor', cf.editor
         )
         ORDER BY cf.field_name
     ) AS custom_fields

@@ -22,6 +22,10 @@ SELECT
 
     a.is_auto_clockout,
 
+    a.remarks,
+    a.selfie_image,
+    a.device,
+
     -- --------------------
     -- Meta
     -- --------------------
@@ -71,7 +75,8 @@ LEFT JOIN LATERAL (
             'value_date', cf.value_date,
             'value_time', cf.value_time,
             'selected_options', cf.selected_options,
-            'searchable_value', cf.searchable_value
+            'searchable_value', cf.searchable_value,
+            'editor', cf.editor
         )
         ORDER BY cf.field_name
     ) AS custom_fields
