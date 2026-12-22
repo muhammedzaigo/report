@@ -7,7 +7,7 @@ SELECT
         jsonb_build_object(
             'team_id', t.id,
             'team_name', t.name
-        ) ORDER BY t.name
+        ) ORDER BY jat.created_at, jat.id
     ) as assigned_teams
 FROM job_schema.job_assigned_teams jat
 INNER JOIN user_schema.teams t ON jat.team_id = t.id
