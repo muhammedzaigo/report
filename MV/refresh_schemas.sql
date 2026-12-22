@@ -1,38 +1,80 @@
 -- ============================================================================
--- Simple full refresh of tracking_schema + accounting_schema
+-- Simple full refresh of job_schema + user_schema + tracking_schema + accounting_schema
 -- psql only (uses \i). Run from Reports/MV as reporting_user in reporting_db.
--- Prerequisite: `alembic upgrade head` applied on tracking + accounting DBs.
+-- Prerequisite: `alembic upgrade head` applied on job + user + tracking + accounting DBs.
 -- ============================================================================
 
--- 1. Drop all foreign tables in both schemas (CASCADE removes the MVs on them:
---    Tracking, Accounting, and Job's mv_amc_services_agg / mv_job_amc_services_agg
---    + mv_amcs / mv_jobs, which read accounting_schema.inventory_items)
+-- 1. Drop all foreign tables in all four schemas (CASCADE removes every MV built on them)
 DO $$
 DECLARE r record;
 BEGIN
     FOR r IN SELECT foreign_table_schema AS s, foreign_table_name AS t
              FROM information_schema.foreign_tables
-             WHERE foreign_table_schema IN ('tracking_schema', 'accounting_schema')
+             WHERE foreign_table_schema IN ('job_schema', 'user_schema', 'tracking_schema', 'accounting_schema')
     LOOP
         EXECUTE format('DROP FOREIGN TABLE IF EXISTS %I.%I CASCADE', r.s, r.t);
     END LOOP;
 END $$;
 
 -- 2. Import the complete schemas (all tables, new columns included)
+IMPORT FOREIGN SCHEMA public FROM SERVER job_server        INTO job_schema;
+IMPORT FOREIGN SCHEMA public FROM SERVER user_server       INTO user_schema;
 IMPORT FOREIGN SCHEMA public FROM SERVER tracking_server   INTO tracking_schema;
 IMPORT FOREIGN SCHEMA public FROM SERVER accounting_server INTO accounting_schema;
 
 SELECT foreign_table_schema, count(*) AS tables
 FROM information_schema.foreign_tables
-WHERE foreign_table_schema IN ('tracking_schema', 'accounting_schema')
+WHERE foreign_table_schema IN ('job_schema', 'user_schema', 'tracking_schema', 'accounting_schema')
 GROUP BY 1;
 
 -- 3. Recreate MVs (custom fields / aggregates first, main views after)
--- Job: only the two that read accounting_schema.inventory_items, plus their parents
+
+-- User
+\i User/User/custom_field.sql
+\i User/User/user.sql
+\i User/Company/custom_field.sql
+\i User/Company/company.sql
+\i User/Contact/custom_field.sql
+\i User/Contact/company_custom_field.sql
+\i User/Contact/contact.sql
+
+-- Job: Asset
+\i Job/Asset/custom_field.sql
+\i Job/Asset/asset.sql
+
+-- Job: AMC
+\i Job/Amc/custom_field.sql
+\i Job/Amc/amc_assets.sql
 \i Job/Amc/amc_services.sql
 \i Job/Amc/amc.sql
+
+-- Job: Job (lead.sql and task.sql below read mv_job_custom_fields / mv_job_technicians_agg)
+\i Job/Job/custom_field.sql
+\i Job/Job/add_on_custom_field.sql
+\i Job/Job/amc_assets.sql
 \i Job/Job/amc_services.sql
+\i Job/Job/assets.sql
+\i Job/Job/checklist.sql
+\i Job/Job/cost_tracking.sql
+\i Job/Job/teams.sql
+\i Job/Job/technicians.sql
+\i Job/Job/time_tracking.sql
 \i Job/Job/job.sql
+
+-- Job: Lead
+\i Job/Lead/custom_field.sql
+\i Job/Lead/forms.sql
+\i Job/Lead/lead.sql
+
+-- Job: Task
+\i Job/Task/custom_field.sql
+\i Job/Task/forms.sql
+\i Job/Task/task.sql
+
+-- Job: Deal
+\i Job/Deal/custom_field.sql
+\i Job/Deal/forms.sql
+\i Job/Deal/deal.sql
 
 -- Tracking
 \i Tracking/Visit/custom_field.sql
@@ -55,8 +97,3 @@ GROUP BY 1;
 \i Accounting/Inventory/custom_field.sql
 \i Accounting/Inventory/bundle_products.sql
 \i Accounting/Inventory/inventory.sql
-
--- Job: Deal (reads job_schema only; run after Job foreign tables include the deal tables)
-\i Job/Deal/custom_field.sql
-\i Job/Deal/forms.sql
-\i Job/Deal/deal.sql
