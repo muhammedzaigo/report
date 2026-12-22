@@ -32,9 +32,6 @@ JOIN job_schema.checklist_settings cs
 WHERE
     -- ✅ job only
     ac.job_id IS NOT NULL
-    -- ✅ checklist meant for job
-    AND cs.for_job = TRUE
-
     -- ✅ active records
     AND ac.status = 'active'
     AND cs.status = 'active'

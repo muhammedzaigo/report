@@ -4,6 +4,9 @@ SELECT
     j.id,
     j.encrypted_id,
     j.job_no,
+    j.serial_job_no,
+    j.is_revisit,
+    j.parent_job_id,
 
     /* CUSTOMER INFORMATION */
     j.customer_type,
@@ -37,6 +40,12 @@ SELECT
     /* TIME TRACKING */
     j.actual_time_spent,
     j.job_value,
+    j.actual_start_at,
+    COALESCE(j.actual_completed_at, j.completed_at) AS actual_completed_at,
+    COALESCE((SELECT COUNT(*) FROM job_schema.job_revisits jr WHERE jr.job_id = j.id AND jr.status = 'active'), 0)::int AS revisit_count,
+    COALESCE(assets.asset_count, 0)::int AS asset_count,
+    assets.serial_numbers,
+    assets.model_numbers,
     j.tenant_id,
     j.workspace_id,
     j.created_by,
@@ -107,7 +116,7 @@ LEFT JOIN job_schema.leads l ON j.lead_id = l.id AND l.status = 'active'
 LEFT JOIN job_schema.amcs amc ON j.amc_id = amc.id AND amc.status = 'active'
 LEFT JOIN user_schema.users created_user ON j.created_by = created_user.id
 LEFT JOIN user_schema.users updated_user ON j.updated_by = updated_user.id
-LEFT JOIN job_schema.job_tags jt ON jt.job_id = j.id
+LEFT JOIN job_schema.job_tags jt ON jt.job_id = j.id AND jt.status = 'active'
 LEFT JOIN public.mv_job_technicians_agg techs ON techs.job_id = j.id
 LEFT JOIN public.mv_job_teams_agg teams ON teams.job_id = j.id
 LEFT JOIN public.mv_job_checklists_agg checklists ON checklists.job_id = j.id
@@ -159,7 +168,9 @@ LEFT JOIN LATERAL (
 
 WHERE j.status NOT IN ('deleted', 'draft') AND j.job_type = 'Job'
 GROUP BY
-    j.id, j.encrypted_id, j.job_no, j.customer_type, j.company_id, comp.name, j.contact_id, 
+    j.id, j.encrypted_id, j.job_no, j.serial_job_no, j.is_revisit, j.parent_job_id,
+    j.actual_start_at, j.actual_completed_at, j.completed_at, assets.asset_count,
+    assets.serial_numbers, assets.model_numbers, j.customer_type, j.company_id, comp.name, j.contact_id, 
     cont.name, j.lead_id, l.name, j.title, j.description, j.job_type, j.job_status, 
     j.service_category, j.location, j.location_id, loc.name, j.estimated_hours, 
     j.estimated_minutes, j.job_created_from, j.job_start_date, j.job_start_time, 

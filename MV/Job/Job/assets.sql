@@ -3,6 +3,8 @@ SELECT
     ja.job_id,
     COUNT(DISTINCT a.id) as asset_count,
     string_agg(DISTINCT a.name, ', ' ORDER BY a.name) as asset_names,
+    string_agg(DISTINCT a.serial_no, ', ' ORDER BY a.serial_no) FILTER (WHERE a.serial_no IS NOT NULL AND a.serial_no <> '') as serial_numbers,
+    string_agg(DISTINCT a.model_no, ', ' ORDER BY a.model_no) FILTER (WHERE a.model_no IS NOT NULL AND a.model_no <> '') as model_numbers,
     array_agg(a.id::text ) AS asset_ids,
 
     jsonb_agg(
