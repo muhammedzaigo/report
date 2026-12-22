@@ -12,6 +12,19 @@
 -- ============================================================================
 
 
+-- ---- Preflight: lets reporting_user (used by the LEAD/DEAL files via SET ROLE) work ----
+RESET ROLE;
+GRANT USAGE, CREATE ON SCHEMA public TO reporting_user;
+DO $$
+DECLARE s text;
+BEGIN
+    FOREACH s IN ARRAY ARRAY['job_schema','user_schema','tracking_schema','accounting_schema'] LOOP
+        EXECUTE format('GRANT USAGE ON SCHEMA %I TO reporting_user', s);
+        EXECUTE format('GRANT SELECT ON ALL TABLES IN SCHEMA %I TO reporting_user', s);
+    END LOOP;
+END $$;
+
+
 -- ==========================================================================
 -- MODULE: USER
 -- ==========================================================================
