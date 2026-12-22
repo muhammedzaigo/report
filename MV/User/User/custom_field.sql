@@ -1,8 +1,7 @@
 CREATE MATERIALIZED VIEW public.mv_user_custom_fields AS
 SELECT 
     ccfv.entity_id as user_id,
-    c.workspace_id,
-    c.tenant_id,
+    u.tenant_id,
     ccf.id as customfield_id,
     ccf.label as field_name,
     ccf.field_type,
@@ -64,14 +63,14 @@ FROM user_schema.user_customfield_value ccfv
 INNER JOIN user_schema.user_customfield ccf 
     ON ccfv.customfield_id = ccf.id
     AND ccf.status = 'active'
-INNER JOIN user_schema.companies c
-    ON ccfv.entity_id = c.id
-    AND c.status NOT IN ('deleted', 'draft')
+INNER JOIN user_schema.users u
+    ON ccfv.entity_id = u.id
+    AND u.status NOT IN ('deleted', 'draft')
 WHERE ccfv.status = 'active';
 
 -- Indexes for custom fields
 CREATE INDEX idx_mv_cf_user_id ON public.mv_user_custom_fields(user_id);
-CREATE INDEX idx_mv_cf_user_tenant_workspace ON public.mv_user_custom_fields(tenant_id, workspace_id);
+CREATE INDEX idx_mv_cf_user_tenant ON public.mv_user_custom_fields(tenant_id);
 CREATE INDEX idx_mv_cf_user_customfield_id ON public.mv_user_custom_fields(customfield_id);
 CREATE INDEX idx_mv_cf_user_field_name ON public.mv_user_custom_fields(field_name);
 CREATE INDEX idx_mv_cf_user_field_type ON public.mv_user_custom_fields(field_type);
@@ -84,4 +83,4 @@ CREATE INDEX idx_mv_cf_user_selected_options_gin ON public.mv_user_custom_fields
 
 -- Composite indexes for common query patterns
 CREATE INDEX idx_mv_cf_user_field ON public.mv_user_custom_fields(user_id, field_name);
-CREATE INDEX idx_mv_cf_user_workspace_field_value ON public.mv_user_custom_fields(workspace_id, field_name, value);
+CREATE INDEX idx_mv_cf_user_tenant_field_value ON public.mv_user_custom_fields(tenant_id, field_name, value);
