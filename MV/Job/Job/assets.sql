@@ -16,6 +16,14 @@ SELECT
 FROM job_schema.job_amc_or_assets ja
 INNER JOIN job_schema.assets a
     ON ja.asset_id = a.id
-WHERE ja.status = 'active' AND ja.service_category = 'Asset'
+INNER JOIN job_schema.jobs j
+    ON j.id = ja.job_id
+-- Same rule as the job list: an Asset job uses its Asset rows, an AMC job uses
+-- its AMC asset rows (amc_type = 'Asset').
+WHERE ja.status = 'active'
   AND a.status = 'active'
+  AND (
+        (j.service_category = 'Asset' AND ja.service_category = 'Asset')
+     OR (j.service_category = 'Amc' AND ja.service_category = 'Amc' AND ja.amc_type = 'Asset')
+  )
 GROUP BY ja.job_id;
