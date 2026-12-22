@@ -27,6 +27,18 @@ FROM information_schema.foreign_tables
 WHERE foreign_table_schema IN ('job_schema', 'user_schema', 'tracking_schema', 'accounting_schema')
 GROUP BY 1;
 
+-- Let reporting_user read the freshly imported foreign tables (needed when run as postgres,
+-- since some MV files below run `SET ROLE reporting_user`)
+DO $$
+DECLARE s text;
+BEGIN
+    FOREACH s IN ARRAY ARRAY['job_schema', 'user_schema', 'tracking_schema', 'accounting_schema']
+    LOOP
+        EXECUTE format('GRANT USAGE ON SCHEMA %I TO reporting_user', s);
+        EXECUTE format('GRANT SELECT ON ALL TABLES IN SCHEMA %I TO reporting_user', s);
+    END LOOP;
+END $$;
+
 -- 3. Recreate MVs (custom fields / aggregates first, main views after)
 
 -- User
@@ -60,6 +72,9 @@ GROUP BY 1;
 \i Job/Job/technicians.sql
 \i Job/Job/time_tracking.sql
 \i Job/Job/job.sql
+
+-- lead.sql / deal.sql run `SET ROLE reporting_user`; it must be able to read the MVs built above
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO reporting_user;
 
 -- Job: Lead
 \i Job/Lead/custom_field.sql
