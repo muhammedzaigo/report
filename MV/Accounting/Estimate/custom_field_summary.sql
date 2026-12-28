@@ -27,9 +27,7 @@ SELECT
             )
             FROM accounting_schema.estimate_summary_customfield_option ccfo
             WHERE ccfo.customfield_id = ccf.id
-                AND ccfo.id = ANY(
-                    SELECT jsonb_array_elements_text(ccfv.value_json::jsonb)::uuid
-                )
+                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
                 AND ccfo.status = 'active'
         )
         ELSE ARRAY[]::text[]
@@ -44,9 +42,7 @@ SELECT
                 SELECT string_agg(ccfo.option, ', ')
                 FROM accounting_schema.estimate_summary_customfield_option ccfo
                 WHERE ccfo.customfield_id = ccf.id
-                    AND ccfo.id = ANY(
-                        SELECT jsonb_array_elements_text(ccfv.value_json::jsonb)::uuid
-                    )
+                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
                     AND ccfo.status = 'active'
             )
             ELSE ccfv.value_json::text

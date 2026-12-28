@@ -58,9 +58,7 @@ SELECT
             )
             FROM user_schema.user_customfield_option ccfo
             WHERE ccfo.customfield_id = ccf.id
-                AND ccfo.id = ANY(
-                    SELECT jsonb_array_elements_text(ccfv.value_json::jsonb)::uuid
-                )
+                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
                 AND ccfo.status = 'active'
         )
         ELSE ARRAY[]::text[]
@@ -75,9 +73,7 @@ SELECT
                 SELECT string_agg(ccfo.option, ', ')
                 FROM user_schema.user_customfield_option ccfo
                 WHERE ccfo.customfield_id = ccf.id
-                    AND ccfo.id = ANY(
-                        SELECT jsonb_array_elements_text(ccfv.value_json::jsonb)::uuid
-                    )
+                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
                     AND ccfo.status = 'active'
             )
             ELSE ccfv.value_json::text
@@ -339,9 +335,7 @@ SELECT
             )
             FROM user_schema.company_customfield_option ccfo
             WHERE ccfo.customfield_id = ccf.id
-                AND ccfo.id = ANY(
-                    SELECT jsonb_array_elements_text(ccfv.value_json::jsonb)::uuid
-                )
+                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
                 AND ccfo.status = 'active'
         )
         ELSE ARRAY[]::text[]
@@ -356,9 +350,7 @@ SELECT
                 SELECT string_agg(ccfo.option, ', ')
                 FROM user_schema.company_customfield_option ccfo
                 WHERE ccfo.customfield_id = ccf.id
-                    AND ccfo.id = ANY(
-                        SELECT jsonb_array_elements_text(ccfv.value_json::jsonb)::uuid
-                    )
+                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
                     AND ccfo.status = 'active'
             )
             ELSE ccfv.value_json::text
@@ -590,9 +582,7 @@ SELECT
             )
             FROM user_schema.contact_customfield_option ccfo
             WHERE ccfo.customfield_id = ccf.id
-                AND ccfo.id = ANY(
-                    SELECT jsonb_array_elements_text(ccfv.value_json::jsonb)::uuid
-                )
+                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
                 AND ccfo.status = 'active'
         )
         ELSE ARRAY[]::text[]
@@ -607,9 +597,7 @@ SELECT
                 SELECT string_agg(ccfo.option, ', ')
                 FROM user_schema.contact_customfield_option ccfo
                 WHERE ccfo.customfield_id = ccf.id
-                    AND ccfo.id = ANY(
-                        SELECT jsonb_array_elements_text(ccfv.value_json::jsonb)::uuid
-                    )
+                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
                     AND ccfo.status = 'active'
             )
             ELSE ccfv.value_json::text
@@ -679,9 +667,7 @@ SELECT
             )
             FROM user_schema.company_contact_customfield_option ccfo
             WHERE ccfo.customfield_id = ccf.id
-                AND ccfo.id = ANY(
-                    SELECT jsonb_array_elements_text(ccfv.value_json::jsonb)::uuid
-                )
+                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
                 AND ccfo.status = 'active'
         )
         ELSE ARRAY[]::text[]
@@ -696,9 +682,7 @@ SELECT
                 SELECT string_agg(ccfo.option, ', ')
                 FROM user_schema.company_contact_customfield_option ccfo
                 WHERE ccfo.customfield_id = ccf.id
-                    AND ccfo.id = ANY(
-                        SELECT jsonb_array_elements_text(ccfv.value_json::jsonb)::uuid
-                    )
+                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
                     AND ccfo.status = 'active'
             )
             ELSE ccfv.value_json::text
@@ -3227,9 +3211,7 @@ SELECT
             )
             FROM tracking_schema.visit_customfield_option ccfo
             WHERE ccfo.customfield_id = ccf.id
-                AND ccfo.id = ANY(
-                    SELECT jsonb_array_elements_text(ccfv.value_json::jsonb)::uuid
-                )
+                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
                 AND ccfo.status = 'active'
         )
         ELSE ARRAY[]::text[]
@@ -3244,9 +3226,7 @@ SELECT
                 SELECT string_agg(ccfo.option, ', ')
                 FROM tracking_schema.visit_customfield_option ccfo
                 WHERE ccfo.customfield_id = ccf.id
-                    AND ccfo.id = ANY(
-                        SELECT jsonb_array_elements_text(ccfv.value_json::jsonb)::uuid
-                    )
+                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
                     AND ccfo.status = 'active'
             )
             ELSE ccfv.value_json::text
@@ -3461,9 +3441,7 @@ SELECT
             )
             FROM tracking_schema.trip_customfield_option ccfo
             WHERE ccfo.customfield_id = ccf.id
-                AND ccfo.id = ANY(
-                    SELECT jsonb_array_elements_text(ccfv.value_json::jsonb)::uuid
-                )
+                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
                 AND ccfo.status = 'active'
         )
         ELSE ARRAY[]::text[]
@@ -3478,9 +3456,7 @@ SELECT
                 SELECT string_agg(ccfo.option, ', ')
                 FROM tracking_schema.trip_customfield_option ccfo
                 WHERE ccfo.customfield_id = ccf.id
-                    AND ccfo.id = ANY(
-                        SELECT jsonb_array_elements_text(ccfv.value_json::jsonb)::uuid
-                    )
+                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
                     AND ccfo.status = 'active'
             )
             ELSE ccfv.value_json::text
@@ -3682,9 +3658,7 @@ SELECT
             )
             FROM tracking_schema.attendance_customfield_option ccfo
             WHERE ccfo.customfield_id = ccf.id
-                AND ccfo.id = ANY(
-                    SELECT jsonb_array_elements_text(ccfv.value_json::jsonb)::uuid
-                )
+                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
                 AND ccfo.status = 'active'
         )
         ELSE ARRAY[]::text[]
@@ -3699,9 +3673,7 @@ SELECT
                 SELECT string_agg(ccfo.option, ', ')
                 FROM tracking_schema.attendance_customfield_option ccfo
                 WHERE ccfo.customfield_id = ccf.id
-                    AND ccfo.id = ANY(
-                        SELECT jsonb_array_elements_text(ccfv.value_json::jsonb)::uuid
-                    )
+                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
                     AND ccfo.status = 'active'
             )
             ELSE ccfv.value_json::text
@@ -3867,9 +3839,7 @@ SELECT
             )
             FROM accounting_schema.estimate_customfield_option ccfo
             WHERE ccfo.customfield_id = ccf.id
-                AND ccfo.id = ANY(
-                    SELECT jsonb_array_elements_text(ccfv.value_json::jsonb)::uuid
-                )
+                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
                 AND ccfo.status = 'active'
         )
         ELSE ARRAY[]::text[]
@@ -3884,9 +3854,7 @@ SELECT
                 SELECT string_agg(ccfo.option, ', ')
                 FROM accounting_schema.estimate_customfield_option ccfo
                 WHERE ccfo.customfield_id = ccf.id
-                    AND ccfo.id = ANY(
-                        SELECT jsonb_array_elements_text(ccfv.value_json::jsonb)::uuid
-                    )
+                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
                     AND ccfo.status = 'active'
             )
             ELSE ccfv.value_json::text
@@ -3978,9 +3946,7 @@ SELECT
             )
             FROM accounting_schema.estimate_summary_customfield_option ccfo
             WHERE ccfo.customfield_id = ccf.id
-                AND ccfo.id = ANY(
-                    SELECT jsonb_array_elements_text(ccfv.value_json::jsonb)::uuid
-                )
+                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
                 AND ccfo.status = 'active'
         )
         ELSE ARRAY[]::text[]
@@ -3995,9 +3961,7 @@ SELECT
                 SELECT string_agg(ccfo.option, ', ')
                 FROM accounting_schema.estimate_summary_customfield_option ccfo
                 WHERE ccfo.customfield_id = ccf.id
-                    AND ccfo.id = ANY(
-                        SELECT jsonb_array_elements_text(ccfv.value_json::jsonb)::uuid
-                    )
+                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
                     AND ccfo.status = 'active'
             )
             ELSE ccfv.value_json::text
@@ -4089,9 +4053,7 @@ SELECT
             )
             FROM accounting_schema.estimate_secondary_customfield_option ccfo
             WHERE ccfo.customfield_id = ccf.id
-                AND ccfo.id = ANY(
-                    SELECT jsonb_array_elements_text(ccfv.value_json::jsonb)::uuid
-                )
+                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
                 AND ccfo.status = 'active'
         )
         ELSE ARRAY[]::text[]
@@ -4106,9 +4068,7 @@ SELECT
                 SELECT string_agg(ccfo.option, ', ')
                 FROM accounting_schema.estimate_secondary_customfield_option ccfo
                 WHERE ccfo.customfield_id = ccf.id
-                    AND ccfo.id = ANY(
-                        SELECT jsonb_array_elements_text(ccfv.value_json::jsonb)::uuid
-                    )
+                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
                     AND ccfo.status = 'active'
             )
             ELSE ccfv.value_json::text
@@ -4397,9 +4357,7 @@ SELECT
             )
             FROM accounting_schema.invoice_customfield_option ccfo
             WHERE ccfo.customfield_id = ccf.id
-                AND ccfo.id = ANY(
-                    SELECT jsonb_array_elements_text(ccfv.value_json::jsonb)::uuid
-                )
+                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
                 AND ccfo.status = 'active'
         )
         ELSE ARRAY[]::text[]
@@ -4414,9 +4372,7 @@ SELECT
                 SELECT string_agg(ccfo.option, ', ')
                 FROM accounting_schema.invoice_customfield_option ccfo
                 WHERE ccfo.customfield_id = ccf.id
-                    AND ccfo.id = ANY(
-                        SELECT jsonb_array_elements_text(ccfv.value_json::jsonb)::uuid
-                    )
+                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
                     AND ccfo.status = 'active'
             )
             ELSE ccfv.value_json::text
@@ -4508,9 +4464,7 @@ SELECT
             )
             FROM accounting_schema.invoice_summary_customfield_option ccfo
             WHERE ccfo.customfield_id = ccf.id
-                AND ccfo.id = ANY(
-                    SELECT jsonb_array_elements_text(ccfv.value_json::jsonb)::uuid
-                )
+                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
                 AND ccfo.status = 'active'
         )
         ELSE ARRAY[]::text[]
@@ -4525,9 +4479,7 @@ SELECT
                 SELECT string_agg(ccfo.option, ', ')
                 FROM accounting_schema.invoice_summary_customfield_option ccfo
                 WHERE ccfo.customfield_id = ccf.id
-                    AND ccfo.id = ANY(
-                        SELECT jsonb_array_elements_text(ccfv.value_json::jsonb)::uuid
-                    )
+                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
                     AND ccfo.status = 'active'
             )
             ELSE ccfv.value_json::text
@@ -4619,9 +4571,7 @@ SELECT
             )
             FROM accounting_schema.invoice_secondary_customfield_option ccfo
             WHERE ccfo.customfield_id = ccf.id
-                AND ccfo.id = ANY(
-                    SELECT jsonb_array_elements_text(ccfv.value_json::jsonb)::uuid
-                )
+                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
                 AND ccfo.status = 'active'
         )
         ELSE ARRAY[]::text[]
@@ -4636,9 +4586,7 @@ SELECT
                 SELECT string_agg(ccfo.option, ', ')
                 FROM accounting_schema.invoice_secondary_customfield_option ccfo
                 WHERE ccfo.customfield_id = ccf.id
-                    AND ccfo.id = ANY(
-                        SELECT jsonb_array_elements_text(ccfv.value_json::jsonb)::uuid
-                    )
+                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
                     AND ccfo.status = 'active'
             )
             ELSE ccfv.value_json::text
@@ -4944,9 +4892,7 @@ SELECT
             )
             FROM accounting_schema.inventory_item_customfield_option ccfo
             WHERE ccfo.customfield_id = ccf.id
-                AND ccfo.id = ANY(
-                    SELECT jsonb_array_elements_text(ccfv.value_json::jsonb)::uuid
-                )
+                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
                 AND ccfo.status = 'active'
         )
         ELSE ARRAY[]::text[]
@@ -4961,9 +4907,7 @@ SELECT
                 SELECT string_agg(ccfo.option, ', ')
                 FROM accounting_schema.inventory_item_customfield_option ccfo
                 WHERE ccfo.customfield_id = ccf.id
-                    AND ccfo.id = ANY(
-                        SELECT jsonb_array_elements_text(ccfv.value_json::jsonb)::uuid
-                    )
+                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
                     AND ccfo.status = 'active'
             )
             ELSE ccfv.value_json::text
