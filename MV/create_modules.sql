@@ -31,6 +31,13 @@ END $$;
 
 -- ---- User/User/custom_field.sql ----
 CREATE MATERIALIZED VIEW public.mv_user_custom_fields AS
+-- Fetch the options once; a lookup per value would be a remote query per row
+WITH opts AS MATERIALIZED (
+    SELECT customfield_id, array_agg(id::text ORDER BY id) AS ids, array_agg(option ORDER BY id) AS options
+    FROM user_schema.user_customfield_option
+    WHERE status = 'active'
+    GROUP BY customfield_id
+)
 SELECT 
     ccfv.entity_id as user_id,
     u.tenant_id,
@@ -56,10 +63,8 @@ SELECT
                 array_agg(ccfo.option ORDER BY ccfo.option),
                 ARRAY[]::text[]
             )
-            FROM user_schema.user_customfield_option ccfo
-            WHERE ccfo.customfield_id = ccf.id
-                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                AND ccfo.status = 'active'
+            FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+            WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
         )
         ELSE ARRAY[]::text[]
     END as selected_options,
@@ -71,10 +76,8 @@ SELECT
             WHEN ccf.field_type IN ('single_dropdown', 'multiple_dropdown', 'radio', 'checkbox', 'tag') 
             THEN (
                 SELECT string_agg(ccfo.option, ', ')
-                FROM user_schema.user_customfield_option ccfo
-                WHERE ccfo.customfield_id = ccf.id
-                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                    AND ccfo.status = 'active'
+                FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+                WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
             )
             ELSE ccfv.value_json::text
         END,
@@ -91,6 +94,8 @@ FROM user_schema.user_customfield_value ccfv
 INNER JOIN user_schema.user_customfield ccf 
     ON ccfv.customfield_id = ccf.id
     AND ccf.status = 'active'
+LEFT JOIN opts
+    ON opts.customfield_id = ccf.id
 INNER JOIN user_schema.users u
     ON ccfv.entity_id = u.id
     AND u.status NOT IN ('deleted', 'draft')
@@ -307,6 +312,13 @@ GROUP BY
 
 -- ---- User/Company/custom_field.sql ----
 CREATE MATERIALIZED VIEW public.mv_company_custom_fields AS
+-- Fetch the options once; a lookup per value would be a remote query per row
+WITH opts AS MATERIALIZED (
+    SELECT customfield_id, array_agg(id::text ORDER BY id) AS ids, array_agg(option ORDER BY id) AS options
+    FROM user_schema.company_customfield_option
+    WHERE status = 'active'
+    GROUP BY customfield_id
+)
 SELECT 
     ccfv.entity_id as company_id,
     c.workspace_id,
@@ -333,10 +345,8 @@ SELECT
                 array_agg(ccfo.option ORDER BY ccfo.option),
                 ARRAY[]::text[]
             )
-            FROM user_schema.company_customfield_option ccfo
-            WHERE ccfo.customfield_id = ccf.id
-                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                AND ccfo.status = 'active'
+            FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+            WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
         )
         ELSE ARRAY[]::text[]
     END as selected_options,
@@ -348,10 +358,8 @@ SELECT
             WHEN ccf.field_type IN ('single_dropdown', 'multiple_dropdown', 'radio', 'checkbox', 'tag') 
             THEN (
                 SELECT string_agg(ccfo.option, ', ')
-                FROM user_schema.company_customfield_option ccfo
-                WHERE ccfo.customfield_id = ccf.id
-                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                    AND ccfo.status = 'active'
+                FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+                WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
             )
             ELSE ccfv.value_json::text
         END,
@@ -368,6 +376,8 @@ FROM user_schema.company_customfield_value ccfv
 INNER JOIN user_schema.company_customfield ccf 
     ON ccfv.customfield_id = ccf.id
     AND ccf.status = 'active'
+LEFT JOIN opts
+    ON opts.customfield_id = ccf.id
 INNER JOIN user_schema.companies c
     ON ccfv.entity_id = c.id
     AND c.status NOT IN ('deleted', 'draft')
@@ -554,6 +564,13 @@ GROUP BY
 
 -- ---- User/Contact/custom_field.sql ----
 CREATE MATERIALIZED VIEW public.mv_contact_custom_fields AS
+-- Fetch the options once; a lookup per value would be a remote query per row
+WITH opts AS MATERIALIZED (
+    SELECT customfield_id, array_agg(id::text ORDER BY id) AS ids, array_agg(option ORDER BY id) AS options
+    FROM user_schema.contact_customfield_option
+    WHERE status = 'active'
+    GROUP BY customfield_id
+)
 SELECT 
     ccfv.entity_id as contact_id,
     c.workspace_id,
@@ -580,10 +597,8 @@ SELECT
                 array_agg(ccfo.option ORDER BY ccfo.option),
                 ARRAY[]::text[]
             )
-            FROM user_schema.contact_customfield_option ccfo
-            WHERE ccfo.customfield_id = ccf.id
-                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                AND ccfo.status = 'active'
+            FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+            WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
         )
         ELSE ARRAY[]::text[]
     END as selected_options,
@@ -595,10 +610,8 @@ SELECT
             WHEN ccf.field_type IN ('single_dropdown', 'multiple_dropdown', 'radio', 'checkbox', 'tag') 
             THEN (
                 SELECT string_agg(ccfo.option, ', ')
-                FROM user_schema.contact_customfield_option ccfo
-                WHERE ccfo.customfield_id = ccf.id
-                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                    AND ccfo.status = 'active'
+                FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+                WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
             )
             ELSE ccfv.value_json::text
         END,
@@ -615,6 +628,8 @@ FROM user_schema.contact_customfield_value ccfv
 INNER JOIN user_schema.contact_customfield ccf 
     ON ccfv.customfield_id = ccf.id
     AND ccf.status = 'active'
+LEFT JOIN opts
+    ON opts.customfield_id = ccf.id
 INNER JOIN user_schema.contacts c
     ON ccfv.entity_id = c.id
     AND c.status NOT IN ('deleted', 'draft')
@@ -639,6 +654,13 @@ CREATE INDEX idx_mv_cf_workspace_field_value ON public.mv_contact_custom_fields(
 
 -- ---- User/Contact/company_custom_field.sql ----
 CREATE MATERIALIZED VIEW public.mv_company_contact_custom_fields AS
+-- Fetch the options once; a lookup per value would be a remote query per row
+WITH opts AS MATERIALIZED (
+    SELECT customfield_id, array_agg(id::text ORDER BY id) AS ids, array_agg(option ORDER BY id) AS options
+    FROM user_schema.company_contact_customfield_option
+    WHERE status = 'active'
+    GROUP BY customfield_id
+)
 SELECT 
     ccfv.entity_id as contact_id,
     c.workspace_id,
@@ -665,10 +687,8 @@ SELECT
                 array_agg(ccfo.option ORDER BY ccfo.option),
                 ARRAY[]::text[]
             )
-            FROM user_schema.company_contact_customfield_option ccfo
-            WHERE ccfo.customfield_id = ccf.id
-                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                AND ccfo.status = 'active'
+            FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+            WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
         )
         ELSE ARRAY[]::text[]
     END as selected_options,
@@ -680,10 +700,8 @@ SELECT
             WHEN ccf.field_type IN ('single_dropdown', 'multiple_dropdown', 'radio', 'checkbox', 'tag') 
             THEN (
                 SELECT string_agg(ccfo.option, ', ')
-                FROM user_schema.company_contact_customfield_option ccfo
-                WHERE ccfo.customfield_id = ccf.id
-                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                    AND ccfo.status = 'active'
+                FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+                WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
             )
             ELSE ccfv.value_json::text
         END,
@@ -700,6 +718,8 @@ FROM user_schema.company_contact_customfield_value ccfv
 INNER JOIN user_schema.company_contact_customfield ccf 
     ON ccfv.customfield_id = ccf.id
     AND ccf.status = 'active'
+LEFT JOIN opts
+    ON opts.customfield_id = ccf.id
 INNER JOIN user_schema.contacts c
     ON ccfv.entity_id = c.id
     AND c.status NOT IN ('deleted', 'draft')
@@ -877,6 +897,13 @@ GROUP BY
 
 -- ---- Job/Asset/custom_field.sql ----
 CREATE MATERIALIZED VIEW public.mv_asset_custom_fields AS
+-- Fetch the options once; a lookup per value would be a remote query per row
+WITH opts AS MATERIALIZED (
+    SELECT customfield_id, array_agg(id::text ORDER BY id) AS ids, array_agg(option ORDER BY id) AS options
+    FROM job_schema.asset_customfield_option
+    WHERE status = 'active'
+    GROUP BY customfield_id
+)
 SELECT DISTINCT ON (ccfv.entity_id, ccfv.customfield_id)
     ccfv.entity_id as asset_id,
     c.workspace_id,
@@ -903,10 +930,8 @@ SELECT DISTINCT ON (ccfv.entity_id, ccfv.customfield_id)
                 array_agg(ccfo.option ORDER BY ccfo.option),
                 ARRAY[]::text[]
             )
-            FROM job_schema.asset_customfield_option ccfo
-            WHERE ccfo.customfield_id = ccf.id
-                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                AND ccfo.status = 'active'
+            FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+            WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
         )
         ELSE ARRAY[]::text[]
     END as selected_options,
@@ -918,10 +943,8 @@ SELECT DISTINCT ON (ccfv.entity_id, ccfv.customfield_id)
             WHEN ccf.field_type IN ('single_dropdown', 'multiple_dropdown', 'radio', 'checkbox', 'tag') 
             THEN (
                 SELECT string_agg(ccfo.option, ', ')
-                FROM job_schema.asset_customfield_option ccfo
-                WHERE ccfo.customfield_id = ccf.id
-                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                    AND ccfo.status = 'active'
+                FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+                WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
             )
             ELSE ccfv.value_json::text
         END,
@@ -938,6 +961,8 @@ FROM job_schema.asset_customfield_value ccfv
 INNER JOIN job_schema.asset_customfield ccf 
     ON ccfv.customfield_id = ccf.id
     AND ccf.status = 'active'
+LEFT JOIN opts
+    ON opts.customfield_id = ccf.id
 INNER JOIN job_schema.assets c
     ON ccfv.entity_id = c.id
     AND c.status NOT IN ('deleted', 'draft')
@@ -1072,6 +1097,13 @@ CREATE UNIQUE INDEX idx_mv_assets_id ON public.mv_assets (id);
 
 -- ---- Job/Amc/custom_field.sql ----
 CREATE MATERIALIZED VIEW public.mv_amc_custom_fields AS
+-- Fetch the options once; a lookup per value would be a remote query per row
+WITH opts AS MATERIALIZED (
+    SELECT customfield_id, array_agg(id::text ORDER BY id) AS ids, array_agg(option ORDER BY id) AS options
+    FROM job_schema.amc_customfield_option
+    WHERE status = 'active'
+    GROUP BY customfield_id
+)
 SELECT DISTINCT ON (ccfv.entity_id, ccfv.customfield_id)
     ccfv.entity_id as amc_id,
     c.workspace_id,
@@ -1098,10 +1130,8 @@ SELECT DISTINCT ON (ccfv.entity_id, ccfv.customfield_id)
                 array_agg(ccfo.option ORDER BY ccfo.option),
                 ARRAY[]::text[]
             )
-            FROM job_schema.amc_customfield_option ccfo
-            WHERE ccfo.customfield_id = ccf.id
-                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                AND ccfo.status = 'active'
+            FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+            WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
         )
         ELSE ARRAY[]::text[]
     END as selected_options,
@@ -1113,10 +1143,8 @@ SELECT DISTINCT ON (ccfv.entity_id, ccfv.customfield_id)
             WHEN ccf.field_type IN ('single_dropdown', 'multiple_dropdown', 'radio', 'checkbox', 'tag') 
             THEN (
                 SELECT string_agg(ccfo.option, ', ')
-                FROM job_schema.amc_customfield_option ccfo
-                WHERE ccfo.customfield_id = ccf.id
-                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                    AND ccfo.status = 'active'
+                FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+                WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
             )
             ELSE ccfv.value_json::text
         END,
@@ -1133,6 +1161,8 @@ FROM job_schema.amc_customfield_value ccfv
 INNER JOIN job_schema.amc_customfield ccf 
     ON ccfv.customfield_id = ccf.id
     AND ccf.status = 'active'
+LEFT JOIN opts
+    ON opts.customfield_id = ccf.id
 INNER JOIN job_schema.amcs c
     ON ccfv.entity_id = c.id
     AND c.status NOT IN ('deleted', 'draft')
@@ -1325,6 +1355,13 @@ CREATE UNIQUE INDEX idx_mv_amcs_id ON public.mv_amcs (id);
 
 -- ---- Job/Job/custom_field.sql ----
 CREATE MATERIALIZED VIEW public.mv_job_custom_fields AS
+-- Fetch the options once; a lookup per value would be a remote query per row
+WITH opts AS MATERIALIZED (
+    SELECT customfield_id, array_agg(id::text ORDER BY id) AS ids, array_agg(option ORDER BY id) AS options
+    FROM job_schema.job_customfield_option
+    WHERE status = 'active'
+    GROUP BY customfield_id
+)
 SELECT DISTINCT ON (ccfv.entity_id, ccfv.customfield_id)
     ccfv.entity_id as job_id,
     c.workspace_id,
@@ -1351,10 +1388,8 @@ SELECT DISTINCT ON (ccfv.entity_id, ccfv.customfield_id)
                 array_agg(ccfo.option ORDER BY ccfo.option),
                 ARRAY[]::text[]
             )
-            FROM job_schema.job_customfield_option ccfo
-            WHERE ccfo.customfield_id = ccf.id
-                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                AND ccfo.status = 'active'
+            FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+            WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
         )
         ELSE ARRAY[]::text[]
     END as selected_options,
@@ -1366,10 +1401,8 @@ SELECT DISTINCT ON (ccfv.entity_id, ccfv.customfield_id)
             WHEN ccf.field_type IN ('single_dropdown', 'multiple_dropdown', 'radio', 'checkbox', 'tag') 
             THEN (
                 SELECT string_agg(ccfo.option, ', ')
-                FROM job_schema.job_customfield_option ccfo
-                WHERE ccfo.customfield_id = ccf.id
-                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                    AND ccfo.status = 'active'
+                FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+                WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
             )
             ELSE ccfv.value_json::text
         END,
@@ -1386,6 +1419,8 @@ FROM job_schema.job_customfield_value ccfv
 INNER JOIN job_schema.job_customfield ccf 
     ON ccfv.customfield_id = ccf.id
     AND ccf.status = 'active'
+LEFT JOIN opts
+    ON opts.customfield_id = ccf.id
 INNER JOIN job_schema.jobs c
     ON ccfv.entity_id = c.id
     AND c.status NOT IN ('deleted', 'draft')
@@ -1435,6 +1470,13 @@ ON public.mv_job_custom_fields(job_id, customfield_id);
 
 -- ---- Job/Job/add_on_custom_field.sql ----
 CREATE MATERIALIZED VIEW public.mv_job_add_on_custom_fields AS
+-- Fetch the options once; a lookup per value would be a remote query per row
+WITH opts AS MATERIALIZED (
+    SELECT customfield_id, array_agg(id::text ORDER BY id) AS ids, array_agg(option ORDER BY id) AS options
+    FROM job_schema.job_add_on_customfield_option
+    WHERE status = 'active'
+    GROUP BY customfield_id
+)
 SELECT DISTINCT ON (ccfv.entity_id, ccfv.customfield_id)
     ccfv.entity_id as job_id,
     c.workspace_id,
@@ -1461,10 +1503,8 @@ SELECT DISTINCT ON (ccfv.entity_id, ccfv.customfield_id)
                 array_agg(ccfo.option ORDER BY ccfo.option),
                 ARRAY[]::text[]
             )
-            FROM job_schema.job_add_on_customfield_option ccfo
-            WHERE ccfo.customfield_id = ccf.id
-                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                AND ccfo.status = 'active'
+            FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+            WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
         )
         ELSE ARRAY[]::text[]
     END as selected_options,
@@ -1476,10 +1516,8 @@ SELECT DISTINCT ON (ccfv.entity_id, ccfv.customfield_id)
             WHEN ccf.field_type IN ('single_dropdown', 'multiple_dropdown', 'radio', 'checkbox', 'tag') 
             THEN (
                 SELECT string_agg(ccfo.option, ', ')
-                FROM job_schema.job_add_on_customfield_option ccfo
-                WHERE ccfo.customfield_id = ccf.id
-                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                    AND ccfo.status = 'active'
+                FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+                WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
             )
             ELSE ccfv.value_json::text
         END,
@@ -1496,6 +1534,8 @@ FROM job_schema.job_add_on_customfield_value ccfv
 INNER JOIN job_schema.job_add_on_customfield ccf 
     ON ccfv.customfield_id = ccf.id
     AND ccf.status = 'active'
+LEFT JOIN opts
+    ON opts.customfield_id = ccf.id
 INNER JOIN job_schema.jobs c
     ON ccfv.entity_id = c.id
     AND c.status NOT IN ('deleted', 'draft')
@@ -1993,6 +2033,13 @@ USING gin (tags);
 
 -- ---- Job/Lead/custom_field.sql ----
 CREATE MATERIALIZED VIEW public.mv_lead_custom_fields AS
+-- Fetch the options once; a lookup per value would be a remote query per row
+WITH opts AS MATERIALIZED (
+    SELECT customfield_id, array_agg(id::text ORDER BY id) AS ids, array_agg(option ORDER BY id) AS options
+    FROM job_schema.lead_customfield_option
+    WHERE status = 'active'
+    GROUP BY customfield_id
+)
 SELECT DISTINCT ON (ccfv.entity_id, ccfv.customfield_id)
     ccfv.entity_id as lead_id,
     c.workspace_id,
@@ -2019,10 +2066,8 @@ SELECT DISTINCT ON (ccfv.entity_id, ccfv.customfield_id)
                 array_agg(ccfo.option ORDER BY ccfo.option),
                 ARRAY[]::text[]
             )
-            FROM job_schema.lead_customfield_option ccfo
-            WHERE ccfo.customfield_id = ccf.id
-                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                AND ccfo.status = 'active'
+            FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+            WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
         )
         ELSE ARRAY[]::text[]
     END as selected_options,
@@ -2034,10 +2079,8 @@ SELECT DISTINCT ON (ccfv.entity_id, ccfv.customfield_id)
             WHEN ccf.field_type IN ('single_dropdown', 'multiple_dropdown', 'radio', 'checkbox', 'tag') 
             THEN (
                 SELECT string_agg(ccfo.option, ', ')
-                FROM job_schema.lead_customfield_option ccfo
-                WHERE ccfo.customfield_id = ccf.id
-                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                    AND ccfo.status = 'active'
+                FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+                WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
             )
             ELSE ccfv.value_json::text
         END,
@@ -2054,6 +2097,8 @@ FROM job_schema.lead_customfield_value ccfv
 INNER JOIN job_schema.lead_customfield ccf 
     ON ccfv.customfield_id = ccf.id
     AND ccf.status = 'active'
+LEFT JOIN opts
+    ON opts.customfield_id = ccf.id
 INNER JOIN job_schema.leads c
     ON ccfv.entity_id = c.id
     AND c.status NOT IN ('deleted', 'draft')
@@ -2438,6 +2483,13 @@ RESET ROLE;
 
 -- ---- Job/Task/custom_field.sql ----
 CREATE MATERIALIZED VIEW public.mv_task_custom_fields AS
+-- Fetch the options once; a lookup per value would be a remote query per row
+WITH opts AS MATERIALIZED (
+    SELECT customfield_id, array_agg(id::text ORDER BY id) AS ids, array_agg(option ORDER BY id) AS options
+    FROM job_schema.task_customfield_option
+    WHERE status = 'active'
+    GROUP BY customfield_id
+)
 SELECT DISTINCT ON (ccfv.entity_id, ccfv.customfield_id)
     ccfv.entity_id as task_id,
     c.workspace_id,
@@ -2463,10 +2515,8 @@ SELECT DISTINCT ON (ccfv.entity_id, ccfv.customfield_id)
                 array_agg(ccfo.option ORDER BY ccfo.option),
                 ARRAY[]::text[]
             )
-            FROM job_schema.task_customfield_option ccfo
-            WHERE ccfo.customfield_id = ccf.id
-                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                AND ccfo.status = 'active'
+            FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+            WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
         )
         ELSE ARRAY[]::text[]
     END as selected_options,
@@ -2478,10 +2528,8 @@ SELECT DISTINCT ON (ccfv.entity_id, ccfv.customfield_id)
             WHEN ccf.field_type IN ('single_dropdown', 'multiple_dropdown', 'radio', 'checkbox', 'tag') 
             THEN (
                 SELECT string_agg(ccfo.option, ', ')
-                FROM job_schema.task_customfield_option ccfo
-                WHERE ccfo.customfield_id = ccf.id
-                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                    AND ccfo.status = 'active'
+                FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+                WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
             )
             ELSE ccfv.value_json::text
         END,
@@ -2498,6 +2546,8 @@ FROM job_schema.task_customfield_value ccfv
 INNER JOIN job_schema.task_customfield ccf 
     ON ccfv.customfield_id = ccf.id
     AND ccf.status = 'active'
+LEFT JOIN opts
+    ON opts.customfield_id = ccf.id
 INNER JOIN job_schema.jobs c
     ON ccfv.entity_id = c.id
     AND c.status NOT IN ('deleted', 'draft')
@@ -2704,6 +2754,13 @@ GROUP BY
 
 -- ---- Job/Deal/custom_field.sql ----
 CREATE MATERIALIZED VIEW public.mv_deal_custom_fields AS
+-- Fetch the options once; a lookup per value would be a remote query per row
+WITH opts AS MATERIALIZED (
+    SELECT customfield_id, array_agg(id::text ORDER BY id) AS ids, array_agg(option ORDER BY id) AS options
+    FROM job_schema.deal_customfield_option
+    WHERE status = 'active'
+    GROUP BY customfield_id
+)
 SELECT DISTINCT ON (ccfv.entity_id, ccfv.customfield_id)
     ccfv.entity_id as deal_id,
     c.workspace_id,
@@ -2730,10 +2787,8 @@ SELECT DISTINCT ON (ccfv.entity_id, ccfv.customfield_id)
                 array_agg(ccfo.option ORDER BY ccfo.option),
                 ARRAY[]::text[]
             )
-            FROM job_schema.deal_customfield_option ccfo
-            WHERE ccfo.customfield_id = ccf.id
-                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                AND ccfo.status = 'active'
+            FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+            WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
         )
         ELSE ARRAY[]::text[]
     END as selected_options,
@@ -2745,10 +2800,8 @@ SELECT DISTINCT ON (ccfv.entity_id, ccfv.customfield_id)
             WHEN ccf.field_type IN ('single_dropdown', 'multiple_dropdown', 'radio', 'checkbox', 'tag') 
             THEN (
                 SELECT string_agg(ccfo.option, ', ')
-                FROM job_schema.deal_customfield_option ccfo
-                WHERE ccfo.customfield_id = ccf.id
-                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                    AND ccfo.status = 'active'
+                FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+                WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
             )
             ELSE ccfv.value_json::text
         END,
@@ -2765,6 +2818,8 @@ FROM job_schema.deal_customfield_value ccfv
 INNER JOIN job_schema.deal_customfield ccf 
     ON ccfv.customfield_id = ccf.id
     AND ccf.status = 'active'
+LEFT JOIN opts
+    ON opts.customfield_id = ccf.id
 INNER JOIN job_schema.deals c
     ON ccfv.entity_id = c.id
     AND c.status NOT IN ('deleted', 'draft')
@@ -3183,6 +3238,13 @@ RESET ROLE;
 
 -- ---- Tracking/Visit/custom_field.sql ----
 CREATE MATERIALIZED VIEW public.mv_visit_custom_fields AS
+-- Fetch the options once; a lookup per value would be a remote query per row
+WITH opts AS MATERIALIZED (
+    SELECT customfield_id, array_agg(id::text ORDER BY id) AS ids, array_agg(option ORDER BY id) AS options
+    FROM tracking_schema.visit_customfield_option
+    WHERE status = 'active'
+    GROUP BY customfield_id
+)
 SELECT 
     ccfv.entity_id as visit_id,
     c.workspace_id,
@@ -3209,10 +3271,8 @@ SELECT
                 array_agg(ccfo.option ORDER BY ccfo.option),
                 ARRAY[]::text[]
             )
-            FROM tracking_schema.visit_customfield_option ccfo
-            WHERE ccfo.customfield_id = ccf.id
-                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                AND ccfo.status = 'active'
+            FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+            WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
         )
         ELSE ARRAY[]::text[]
     END as selected_options,
@@ -3224,10 +3284,8 @@ SELECT
             WHEN ccf.field_type IN ('single_dropdown', 'multiple_dropdown', 'radio', 'checkbox', 'tag') 
             THEN (
                 SELECT string_agg(ccfo.option, ', ')
-                FROM tracking_schema.visit_customfield_option ccfo
-                WHERE ccfo.customfield_id = ccf.id
-                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                    AND ccfo.status = 'active'
+                FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+                WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
             )
             ELSE ccfv.value_json::text
         END,
@@ -3244,6 +3302,8 @@ FROM tracking_schema.visit_customfield_value ccfv
 INNER JOIN tracking_schema.visit_customfield ccf 
     ON ccfv.customfield_id = ccf.id
     AND ccf.status = 'active'
+LEFT JOIN opts
+    ON opts.customfield_id = ccf.id
 INNER JOIN tracking_schema.visits c
     ON ccfv.entity_id = c.id
     AND c.status NOT IN ('deleted', 'draft')
@@ -3413,6 +3473,13 @@ WHERE v.status NOT IN ('deleted', 'draft');
 
 -- ---- Tracking/Trip/custom_field.sql ----
 CREATE MATERIALIZED VIEW public.mv_trip_custom_fields AS
+-- Fetch the options once; a lookup per value would be a remote query per row
+WITH opts AS MATERIALIZED (
+    SELECT customfield_id, array_agg(id::text ORDER BY id) AS ids, array_agg(option ORDER BY id) AS options
+    FROM tracking_schema.trip_customfield_option
+    WHERE status = 'active'
+    GROUP BY customfield_id
+)
 SELECT 
     ccfv.entity_id as trip_id,
     c.workspace_id,
@@ -3439,10 +3506,8 @@ SELECT
                 array_agg(ccfo.option ORDER BY ccfo.option),
                 ARRAY[]::text[]
             )
-            FROM tracking_schema.trip_customfield_option ccfo
-            WHERE ccfo.customfield_id = ccf.id
-                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                AND ccfo.status = 'active'
+            FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+            WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
         )
         ELSE ARRAY[]::text[]
     END as selected_options,
@@ -3454,10 +3519,8 @@ SELECT
             WHEN ccf.field_type IN ('single_dropdown', 'multiple_dropdown', 'radio', 'checkbox', 'tag') 
             THEN (
                 SELECT string_agg(ccfo.option, ', ')
-                FROM tracking_schema.trip_customfield_option ccfo
-                WHERE ccfo.customfield_id = ccf.id
-                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                    AND ccfo.status = 'active'
+                FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+                WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
             )
             ELSE ccfv.value_json::text
         END,
@@ -3474,6 +3537,8 @@ FROM tracking_schema.trip_customfield_value ccfv
 INNER JOIN tracking_schema.trip_customfield ccf 
     ON ccfv.customfield_id = ccf.id
     AND ccf.status = 'active'
+LEFT JOIN opts
+    ON opts.customfield_id = ccf.id
 INNER JOIN tracking_schema.trips c
     ON ccfv.entity_id = c.id
     AND c.status NOT IN ('deleted', 'draft')
@@ -3630,6 +3695,13 @@ WHERE v.status NOT IN ('deleted', 'draft');
 
 -- ---- Tracking/Attandence/custom_field.sql ----
 CREATE MATERIALIZED VIEW public.mv_attendance_custom_fields AS
+-- Fetch the options once; a lookup per value would be a remote query per row
+WITH opts AS MATERIALIZED (
+    SELECT customfield_id, array_agg(id::text ORDER BY id) AS ids, array_agg(option ORDER BY id) AS options
+    FROM tracking_schema.attendance_customfield_option
+    WHERE status = 'active'
+    GROUP BY customfield_id
+)
 SELECT 
     ccfv.entity_id as attendance_id,
     c.workspace_id,
@@ -3656,10 +3728,8 @@ SELECT
                 array_agg(ccfo.option ORDER BY ccfo.option),
                 ARRAY[]::text[]
             )
-            FROM tracking_schema.attendance_customfield_option ccfo
-            WHERE ccfo.customfield_id = ccf.id
-                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                AND ccfo.status = 'active'
+            FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+            WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
         )
         ELSE ARRAY[]::text[]
     END as selected_options,
@@ -3671,10 +3741,8 @@ SELECT
             WHEN ccf.field_type IN ('single_dropdown', 'multiple_dropdown', 'radio', 'checkbox', 'tag') 
             THEN (
                 SELECT string_agg(ccfo.option, ', ')
-                FROM tracking_schema.attendance_customfield_option ccfo
-                WHERE ccfo.customfield_id = ccf.id
-                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                    AND ccfo.status = 'active'
+                FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+                WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
             )
             ELSE ccfv.value_json::text
         END,
@@ -3691,6 +3759,8 @@ FROM tracking_schema.attendance_customfield_value ccfv
 INNER JOIN tracking_schema.attendance_customfield ccf 
     ON ccfv.customfield_id = ccf.id
     AND ccf.status = 'active'
+LEFT JOIN opts
+    ON opts.customfield_id = ccf.id
 INNER JOIN tracking_schema.attendances c
     ON ccfv.entity_id = c.id
     AND c.status NOT IN ('deleted', 'draft')
@@ -3811,6 +3881,13 @@ WHERE a.status NOT IN ('deleted', 'draft');
 
 -- ---- Accounting/Estimate/custom_field.sql ----
 CREATE MATERIALIZED VIEW public.mv_estimate_custom_fields AS
+-- Fetch the options once; a lookup per value would be a remote query per row
+WITH opts AS MATERIALIZED (
+    SELECT customfield_id, array_agg(id::text ORDER BY id) AS ids, array_agg(option ORDER BY id) AS options
+    FROM accounting_schema.estimate_customfield_option
+    WHERE status = 'active'
+    GROUP BY customfield_id
+)
 SELECT 
     ccfv.entity_id as estimate_id,
     c.workspace_id,
@@ -3837,10 +3914,8 @@ SELECT
                 array_agg(ccfo.option ORDER BY ccfo.option),
                 ARRAY[]::text[]
             )
-            FROM accounting_schema.estimate_customfield_option ccfo
-            WHERE ccfo.customfield_id = ccf.id
-                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                AND ccfo.status = 'active'
+            FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+            WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
         )
         ELSE ARRAY[]::text[]
     END as selected_options,
@@ -3852,10 +3927,8 @@ SELECT
             WHEN ccf.field_type IN ('single_dropdown', 'multiple_dropdown', 'radio', 'checkbox', 'tag') 
             THEN (
                 SELECT string_agg(ccfo.option, ', ')
-                FROM accounting_schema.estimate_customfield_option ccfo
-                WHERE ccfo.customfield_id = ccf.id
-                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                    AND ccfo.status = 'active'
+                FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+                WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
             )
             ELSE ccfv.value_json::text
         END,
@@ -3872,6 +3945,8 @@ FROM accounting_schema.estimate_customfield_value ccfv
 INNER JOIN accounting_schema.estimate_customfield ccf 
     ON ccfv.customfield_id = ccf.id
     AND ccf.status = 'active'
+LEFT JOIN opts
+    ON opts.customfield_id = ccf.id
 INNER JOIN accounting_schema.estimates c
     ON ccfv.entity_id = c.id
     AND c.status NOT IN ('deleted', 'draft')
@@ -3918,6 +3993,13 @@ ON public.mv_estimate_custom_fields(estimate_id, customfield_id);
 
 -- ---- Accounting/Estimate/custom_field_summary.sql ----
 CREATE MATERIALIZED VIEW public.mv_estimate_summary_custom_fields AS
+-- Fetch the options once; a lookup per value would be a remote query per row
+WITH opts AS MATERIALIZED (
+    SELECT customfield_id, array_agg(id::text ORDER BY id) AS ids, array_agg(option ORDER BY id) AS options
+    FROM accounting_schema.estimate_summary_customfield_option
+    WHERE status = 'active'
+    GROUP BY customfield_id
+)
 SELECT 
     ccfv.entity_id as estimate_id,
     c.workspace_id,
@@ -3944,10 +4026,8 @@ SELECT
                 array_agg(ccfo.option ORDER BY ccfo.option),
                 ARRAY[]::text[]
             )
-            FROM accounting_schema.estimate_summary_customfield_option ccfo
-            WHERE ccfo.customfield_id = ccf.id
-                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                AND ccfo.status = 'active'
+            FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+            WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
         )
         ELSE ARRAY[]::text[]
     END as selected_options,
@@ -3959,10 +4039,8 @@ SELECT
             WHEN ccf.field_type IN ('single_dropdown', 'multiple_dropdown', 'radio', 'checkbox', 'tag') 
             THEN (
                 SELECT string_agg(ccfo.option, ', ')
-                FROM accounting_schema.estimate_summary_customfield_option ccfo
-                WHERE ccfo.customfield_id = ccf.id
-                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                    AND ccfo.status = 'active'
+                FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+                WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
             )
             ELSE ccfv.value_json::text
         END,
@@ -3979,6 +4057,8 @@ FROM accounting_schema.estimate_summary_customfield_value ccfv
 INNER JOIN accounting_schema.estimate_summary_customfield ccf 
     ON ccfv.customfield_id = ccf.id
     AND ccf.status = 'active'
+LEFT JOIN opts
+    ON opts.customfield_id = ccf.id
 INNER JOIN accounting_schema.estimates c
     ON ccfv.entity_id = c.id
     AND c.status NOT IN ('deleted', 'draft')
@@ -4025,6 +4105,13 @@ ON public.mv_estimate_summary_custom_fields(estimate_id, customfield_id);
 
 -- ---- Accounting/Estimate/custom_field_secondary.sql ----
 CREATE MATERIALIZED VIEW public.mv_estimate_secondary_custom_fields AS
+-- Fetch the options once; a lookup per value would be a remote query per row
+WITH opts AS MATERIALIZED (
+    SELECT customfield_id, array_agg(id::text ORDER BY id) AS ids, array_agg(option ORDER BY id) AS options
+    FROM accounting_schema.estimate_secondary_customfield_option
+    WHERE status = 'active'
+    GROUP BY customfield_id
+)
 SELECT 
     ccfv.entity_id as estimate_id,
     c.workspace_id,
@@ -4051,10 +4138,8 @@ SELECT
                 array_agg(ccfo.option ORDER BY ccfo.option),
                 ARRAY[]::text[]
             )
-            FROM accounting_schema.estimate_secondary_customfield_option ccfo
-            WHERE ccfo.customfield_id = ccf.id
-                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                AND ccfo.status = 'active'
+            FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+            WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
         )
         ELSE ARRAY[]::text[]
     END as selected_options,
@@ -4066,10 +4151,8 @@ SELECT
             WHEN ccf.field_type IN ('single_dropdown', 'multiple_dropdown', 'radio', 'checkbox', 'tag') 
             THEN (
                 SELECT string_agg(ccfo.option, ', ')
-                FROM accounting_schema.estimate_secondary_customfield_option ccfo
-                WHERE ccfo.customfield_id = ccf.id
-                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                    AND ccfo.status = 'active'
+                FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+                WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
             )
             ELSE ccfv.value_json::text
         END,
@@ -4086,6 +4169,8 @@ FROM accounting_schema.estimate_secondary_customfield_value ccfv
 INNER JOIN accounting_schema.estimate_secondary_customfield ccf 
     ON ccfv.customfield_id = ccf.id
     AND ccf.status = 'active'
+LEFT JOIN opts
+    ON opts.customfield_id = ccf.id
 INNER JOIN accounting_schema.estimates c
     ON ccfv.entity_id = c.id
     AND c.status NOT IN ('deleted', 'draft')
@@ -4329,6 +4414,13 @@ ON public.mv_estimates(sales_person_id);
 
 -- ---- Accounting/Invoice/custom_field.sql ----
 CREATE MATERIALIZED VIEW public.mv_invoice_custom_fields AS
+-- Fetch the options once; a lookup per value would be a remote query per row
+WITH opts AS MATERIALIZED (
+    SELECT customfield_id, array_agg(id::text ORDER BY id) AS ids, array_agg(option ORDER BY id) AS options
+    FROM accounting_schema.invoice_customfield_option
+    WHERE status = 'active'
+    GROUP BY customfield_id
+)
 SELECT 
     ccfv.entity_id as invoice_id,
     c.workspace_id,
@@ -4355,10 +4447,8 @@ SELECT
                 array_agg(ccfo.option ORDER BY ccfo.option),
                 ARRAY[]::text[]
             )
-            FROM accounting_schema.invoice_customfield_option ccfo
-            WHERE ccfo.customfield_id = ccf.id
-                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                AND ccfo.status = 'active'
+            FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+            WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
         )
         ELSE ARRAY[]::text[]
     END as selected_options,
@@ -4370,10 +4460,8 @@ SELECT
             WHEN ccf.field_type IN ('single_dropdown', 'multiple_dropdown', 'radio', 'checkbox', 'tag') 
             THEN (
                 SELECT string_agg(ccfo.option, ', ')
-                FROM accounting_schema.invoice_customfield_option ccfo
-                WHERE ccfo.customfield_id = ccf.id
-                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                    AND ccfo.status = 'active'
+                FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+                WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
             )
             ELSE ccfv.value_json::text
         END,
@@ -4390,6 +4478,8 @@ FROM accounting_schema.invoice_customfield_value ccfv
 INNER JOIN accounting_schema.invoice_customfield ccf 
     ON ccfv.customfield_id = ccf.id
     AND ccf.status = 'active'
+LEFT JOIN opts
+    ON opts.customfield_id = ccf.id
 INNER JOIN accounting_schema.invoices c
     ON ccfv.entity_id = c.id
     AND c.status NOT IN ('deleted', 'draft')
@@ -4436,6 +4526,13 @@ ON public.mv_invoice_custom_fields(invoice_id, customfield_id);
 
 -- ---- Accounting/Invoice/custom_field_summary.sql ----
 CREATE MATERIALIZED VIEW public.mv_invoice_summary_custom_fields AS
+-- Fetch the options once; a lookup per value would be a remote query per row
+WITH opts AS MATERIALIZED (
+    SELECT customfield_id, array_agg(id::text ORDER BY id) AS ids, array_agg(option ORDER BY id) AS options
+    FROM accounting_schema.invoice_summary_customfield_option
+    WHERE status = 'active'
+    GROUP BY customfield_id
+)
 SELECT 
     ccfv.entity_id as invoice_id,
     c.workspace_id,
@@ -4462,10 +4559,8 @@ SELECT
                 array_agg(ccfo.option ORDER BY ccfo.option),
                 ARRAY[]::text[]
             )
-            FROM accounting_schema.invoice_summary_customfield_option ccfo
-            WHERE ccfo.customfield_id = ccf.id
-                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                AND ccfo.status = 'active'
+            FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+            WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
         )
         ELSE ARRAY[]::text[]
     END as selected_options,
@@ -4477,10 +4572,8 @@ SELECT
             WHEN ccf.field_type IN ('single_dropdown', 'multiple_dropdown', 'radio', 'checkbox', 'tag') 
             THEN (
                 SELECT string_agg(ccfo.option, ', ')
-                FROM accounting_schema.invoice_summary_customfield_option ccfo
-                WHERE ccfo.customfield_id = ccf.id
-                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                    AND ccfo.status = 'active'
+                FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+                WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
             )
             ELSE ccfv.value_json::text
         END,
@@ -4497,6 +4590,8 @@ FROM accounting_schema.invoice_summary_customfield_value ccfv
 INNER JOIN accounting_schema.invoice_summary_customfield ccf 
     ON ccfv.customfield_id = ccf.id
     AND ccf.status = 'active'
+LEFT JOIN opts
+    ON opts.customfield_id = ccf.id
 INNER JOIN accounting_schema.invoices c
     ON ccfv.entity_id = c.id
     AND c.status NOT IN ('deleted', 'draft')
@@ -4543,6 +4638,13 @@ ON public.mv_invoice_summary_custom_fields(invoice_id, customfield_id);
 
 -- ---- Accounting/Invoice/custom_field_secondary.sql ----
 CREATE MATERIALIZED VIEW public.mv_invoice_secondary_custom_fields AS
+-- Fetch the options once; a lookup per value would be a remote query per row
+WITH opts AS MATERIALIZED (
+    SELECT customfield_id, array_agg(id::text ORDER BY id) AS ids, array_agg(option ORDER BY id) AS options
+    FROM accounting_schema.invoice_secondary_customfield_option
+    WHERE status = 'active'
+    GROUP BY customfield_id
+)
 SELECT 
     ccfv.entity_id as invoice_id,
     c.workspace_id,
@@ -4569,10 +4671,8 @@ SELECT
                 array_agg(ccfo.option ORDER BY ccfo.option),
                 ARRAY[]::text[]
             )
-            FROM accounting_schema.invoice_secondary_customfield_option ccfo
-            WHERE ccfo.customfield_id = ccf.id
-                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                AND ccfo.status = 'active'
+            FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+            WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
         )
         ELSE ARRAY[]::text[]
     END as selected_options,
@@ -4584,10 +4684,8 @@ SELECT
             WHEN ccf.field_type IN ('single_dropdown', 'multiple_dropdown', 'radio', 'checkbox', 'tag') 
             THEN (
                 SELECT string_agg(ccfo.option, ', ')
-                FROM accounting_schema.invoice_secondary_customfield_option ccfo
-                WHERE ccfo.customfield_id = ccf.id
-                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                    AND ccfo.status = 'active'
+                FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+                WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
             )
             ELSE ccfv.value_json::text
         END,
@@ -4604,6 +4702,8 @@ FROM accounting_schema.invoice_secondary_customfield_value ccfv
 INNER JOIN accounting_schema.invoice_secondary_customfield ccf 
     ON ccfv.customfield_id = ccf.id
     AND ccf.status = 'active'
+LEFT JOIN opts
+    ON opts.customfield_id = ccf.id
 INNER JOIN accounting_schema.invoices c
     ON ccfv.entity_id = c.id
     AND c.status NOT IN ('deleted', 'draft')
@@ -4864,6 +4964,13 @@ ON public.mv_invoices(invoice_owner_id);
 
 -- ---- Accounting/Inventory/custom_field.sql ----
 CREATE MATERIALIZED VIEW public.mv_inventory_item_custom_fields AS
+-- Fetch the options once; a lookup per value would be a remote query per row
+WITH opts AS MATERIALIZED (
+    SELECT customfield_id, array_agg(id::text ORDER BY id) AS ids, array_agg(option ORDER BY id) AS options
+    FROM accounting_schema.inventory_item_customfield_option
+    WHERE status = 'active'
+    GROUP BY customfield_id
+)
 SELECT 
     ccfv.entity_id as inventory_item_id,
     c.workspace_id,
@@ -4890,10 +4997,8 @@ SELECT
                 array_agg(ccfo.option ORDER BY ccfo.option),
                 ARRAY[]::text[]
             )
-            FROM accounting_schema.inventory_item_customfield_option ccfo
-            WHERE ccfo.customfield_id = ccf.id
-                AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                AND ccfo.status = 'active'
+            FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+            WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
         )
         ELSE ARRAY[]::text[]
     END as selected_options,
@@ -4905,10 +5010,8 @@ SELECT
             WHEN ccf.field_type IN ('single_dropdown', 'multiple_dropdown', 'radio', 'checkbox', 'tag') 
             THEN (
                 SELECT string_agg(ccfo.option, ', ')
-                FROM accounting_schema.inventory_item_customfield_option ccfo
-                WHERE ccfo.customfield_id = ccf.id
-                    AND (ccfv.value_json::jsonb ? ccfo.id::text OR ccfv.value_json::jsonb ? ccfo.option)
-                    AND ccfo.status = 'active'
+                FROM unnest(opts.ids, opts.options) AS ccfo(id, option)
+                WHERE (ccfv.value_json::jsonb ? ccfo.id OR ccfv.value_json::jsonb ? ccfo.option)
             )
             ELSE ccfv.value_json::text
         END,
@@ -4925,6 +5028,8 @@ FROM accounting_schema.inventory_item_customfield_value ccfv
 INNER JOIN accounting_schema.inventory_item_customfield ccf 
     ON ccfv.customfield_id = ccf.id
     AND ccf.status = 'active'
+LEFT JOIN opts
+    ON opts.customfield_id = ccf.id
 INNER JOIN accounting_schema.inventory_items c
     ON ccfv.entity_id = c.id
     AND c.status NOT IN ('deleted', 'draft')
