@@ -42,7 +42,7 @@ SELECT
     j.job_value,
     COALESCE(j.actual_start_at, techs.technician_reached_at) AS actual_start_at,
     COALESCE(j.actual_completed_at, j.completed_at AT TIME ZONE 'UTC', techs.technician_completed_at) AS actual_completed_at,
-    COALESCE((SELECT COUNT(*) FROM job_schema.job_revisits jr WHERE jr.job_id = j.id AND jr.status = 'active'), 0)::int AS revisit_count,
+    COALESCE(revisits.revisit_count, 0)::int AS revisit_count,
     COALESCE(assets.asset_count, 0)::int AS asset_count,
     assets.serial_numbers,
     assets.model_numbers,
@@ -125,6 +125,12 @@ LEFT JOIN public.mv_job_cost_tracking_agg cost_track ON cost_track.job_id = j.id
 LEFT JOIN public.mv_job_assets_agg assets ON assets.job_id = j.id
 LEFT JOIN public.mv_job_amc_services_agg amc_servies ON amc_servies.job_id = j.id
 LEFT JOIN public.mv_job_amc_assets_agg amc_assets ON amc_assets.job_id = j.id
+LEFT JOIN (
+    SELECT job_id, COUNT(*) AS revisit_count
+    FROM job_schema.job_revisits
+    WHERE status = 'active'
+    GROUP BY job_id
+) revisits ON revisits.job_id = j.id
 
 LEFT JOIN LATERAL (
     SELECT jsonb_agg(jsonb_build_object(
@@ -170,7 +176,7 @@ WHERE j.status NOT IN ('deleted', 'draft') AND j.job_type = 'Job'
 GROUP BY
     j.id, j.encrypted_id, j.job_no, j.serial_job_no, j.is_revisit, j.parent_job_id,
     j.actual_start_at, j.actual_completed_at, j.completed_at, techs.technician_reached_at,
-    techs.technician_completed_at, assets.asset_count,
+    techs.technician_completed_at, assets.asset_count, revisits.revisit_count,
     assets.serial_numbers, assets.model_numbers, j.customer_type, j.company_id, comp.name, j.contact_id, 
     cont.name, j.lead_id, l.name, j.title, j.description, j.job_type, j.job_status, 
     j.service_category, j.location, j.location_id, loc.name, j.estimated_hours, 

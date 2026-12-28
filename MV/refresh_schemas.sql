@@ -39,6 +39,10 @@ BEGIN
     END LOOP;
 END $$;
 
+-- Row counts are lost on re-import; without them the joins below can be very slow
+-- (needs the owner of the foreign tables)
+\i analyze_foreign_tables.sql
+
 -- 3. Recreate MVs (custom fields / aggregates first, main views after)
 
 -- User

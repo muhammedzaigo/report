@@ -56,6 +56,10 @@ run_wave() {
 echo "== Refreshing foreign tables"
 psql $PSQL_OPTS -X -v ON_ERROR_STOP=1 -f refresh_foreign_tables.sql || { echo "foreign table refresh failed"; exit 1; }
 
+# Row counts are lost when foreign tables are re-imported; without them the joins can be very slow
+echo "== Analyzing foreign tables"
+psql $PSQL_OPTS -X -q -v ON_ERROR_STOP=1 -f analyze_foreign_tables.sql || { echo "analyze failed"; exit 1; }
+
 run_wave "wave 1 (custom fields / aggregates)" "${WAVE1[@]}" || { echo "Wave 1 failed; logs in $LOGDIR"; exit 1; }
 # lead.sql / deal.sql run `SET ROLE reporting_user`, so it must be able to read the wave-1 MVs
 psql $PSQL_OPTS -X -q -v ON_ERROR_STOP=1 -c "GRANT SELECT ON ALL TABLES IN SCHEMA public TO reporting_user" || exit 1

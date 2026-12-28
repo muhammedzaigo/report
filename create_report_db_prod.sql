@@ -380,7 +380,8 @@ SELECT COUNT(*) AS estimate_count FROM accounting_schema.estimates;
 -- >>> RUN IN QUERY TOOL OF: reporting_db
 -- ============================================================================
 
--- Open MV/create_modules.sql in the Query Tool and run the whole file.
+-- First open MV/analyze_foreign_tables.sql and run the whole file (much faster views).
+-- Then open MV/create_modules.sql in the Query Tool and run the whole file.
 -- It also grants reporting_user SELECT on the foreign tables.
 -- It uses plain CREATE, so it fails if the views already exist.
 -- This is the slow step: it copies the source data into the views.

@@ -5,6 +5,8 @@
 -- Prerequisite: foreign tables already imported (job_schema, user_schema,
 -- tracking_schema, accounting_schema) and reporting_user can read them.
 --
+-- Run analyze_foreign_tables.sql first, otherwise some views can be very slow.
+--
 -- Use: run the whole file, or select ONE module section and press F5.
 -- Order matters: LEAD and TASK need the JOB section run first.
 -- Plain CREATE (not IF NOT EXISTS): a module whose views already exist will
@@ -1814,7 +1816,7 @@ SELECT
     j.job_value,
     COALESCE(j.actual_start_at, techs.technician_reached_at) AS actual_start_at,
     COALESCE(j.actual_completed_at, j.completed_at AT TIME ZONE 'UTC', techs.technician_completed_at) AS actual_completed_at,
-    COALESCE((SELECT COUNT(*) FROM job_schema.job_revisits jr WHERE jr.job_id = j.id AND jr.status = 'active'), 0)::int AS revisit_count,
+    COALESCE(revisits.revisit_count, 0)::int AS revisit_count,
     COALESCE(assets.asset_count, 0)::int AS asset_count,
     assets.serial_numbers,
     assets.model_numbers,
@@ -1897,6 +1899,12 @@ LEFT JOIN public.mv_job_cost_tracking_agg cost_track ON cost_track.job_id = j.id
 LEFT JOIN public.mv_job_assets_agg assets ON assets.job_id = j.id
 LEFT JOIN public.mv_job_amc_services_agg amc_servies ON amc_servies.job_id = j.id
 LEFT JOIN public.mv_job_amc_assets_agg amc_assets ON amc_assets.job_id = j.id
+LEFT JOIN (
+    SELECT job_id, COUNT(*) AS revisit_count
+    FROM job_schema.job_revisits
+    WHERE status = 'active'
+    GROUP BY job_id
+) revisits ON revisits.job_id = j.id
 
 LEFT JOIN LATERAL (
     SELECT jsonb_agg(jsonb_build_object(
@@ -1942,7 +1950,7 @@ WHERE j.status NOT IN ('deleted', 'draft') AND j.job_type = 'Job'
 GROUP BY
     j.id, j.encrypted_id, j.job_no, j.serial_job_no, j.is_revisit, j.parent_job_id,
     j.actual_start_at, j.actual_completed_at, j.completed_at, techs.technician_reached_at,
-    techs.technician_completed_at, assets.asset_count,
+    techs.technician_completed_at, assets.asset_count, revisits.revisit_count,
     assets.serial_numbers, assets.model_numbers, j.customer_type, j.company_id, comp.name, j.contact_id, 
     cont.name, j.lead_id, l.name, j.title, j.description, j.job_type, j.job_status, 
     j.service_category, j.location, j.location_id, loc.name, j.estimated_hours, 
@@ -2358,20 +2366,20 @@ LEFT JOIN LATERAL (
     WHERE cf.job_id = l.id
 ) cf_agg ON true
 
-/* ACTIVE FOLLOWUP DATES (LATERAL) */
-LEFT JOIN LATERAL (
-    SELECT array_agg(
+/* ACTIVE FOLLOWUP DATES (grouped once, not per row) */
+LEFT JOIN (
+    SELECT fu.lead_id, array_agg(
         fu.date
         ORDER BY
             CASE WHEN fu.date >= CURRENT_DATE THEN 0 ELSE 1 END,
             fu.date
     ) AS active_followup_dates
     FROM job_schema.followups fu
-    WHERE fu.lead_id = l.id
-      AND fu.status = 'active'
+    WHERE fu.status = 'active'
       AND fu.is_followup_completed = false
       AND fu.date IS NOT NULL
-) fu_agg ON true
+    GROUP BY fu.lead_id
+) fu_agg ON fu_agg.lead_id = l.id
 
 WHERE l.status NOT IN ('deleted', 'draft')
 
@@ -3096,20 +3104,20 @@ LEFT JOIN LATERAL (
     WHERE cf.deal_id = l.id
 ) cf_agg ON true
 
-/* ACTIVE FOLLOWUP DATES (LATERAL) */
-LEFT JOIN LATERAL (
-    SELECT array_agg(
+/* ACTIVE FOLLOWUP DATES (grouped once, not per row) */
+LEFT JOIN (
+    SELECT fu.deal_id, array_agg(
         fu.date
         ORDER BY
             CASE WHEN fu.date >= CURRENT_DATE THEN 0 ELSE 1 END,
             fu.date
     ) AS active_followup_dates
     FROM job_schema.followups fu
-    WHERE fu.deal_id = l.id
-      AND fu.status = 'active'
+    WHERE fu.status = 'active'
       AND fu.is_followup_completed = false
       AND fu.date IS NOT NULL
-) fu_agg ON true
+    GROUP BY fu.deal_id
+) fu_agg ON fu_agg.deal_id = l.id
 
 WHERE l.status NOT IN ('deleted', 'draft')
 
@@ -5189,19 +5197,19 @@ LEFT JOIN user_schema.users updated_user ON i.updated_by = updated_user.id
 LEFT JOIN public.mv_inventory_item_bundle_products_agg b
     ON b.inventory_item_id = i.id
 
-LEFT JOIN LATERAL (
-    SELECT array_agg(DISTINCT t.tag ORDER BY t.tag) AS tags
+LEFT JOIN (
+    SELECT t.inventory_item_detail_and_variant_id, array_agg(DISTINCT t.tag ORDER BY t.tag) AS tags
     FROM accounting_schema.inventory_item_tags t
-    WHERE t.inventory_item_detail_and_variant_id = v.id
-      AND t.status = 'active' AND t.tag IS NOT NULL
-) tags_agg ON true
+    WHERE t.status = 'active' AND t.tag IS NOT NULL
+    GROUP BY t.inventory_item_detail_and_variant_id
+) tags_agg ON tags_agg.inventory_item_detail_and_variant_id = v.id
 
-LEFT JOIN LATERAL (
-    SELECT array_agg(DISTINCT bc.barcode ORDER BY bc.barcode) AS barcodes
+LEFT JOIN (
+    SELECT bc.inventory_item_detail_and_variant_id, array_agg(DISTINCT bc.barcode ORDER BY bc.barcode) AS barcodes
     FROM accounting_schema.inventory_item_barcodes bc
-    WHERE bc.inventory_item_detail_and_variant_id = v.id
-      AND bc.status = 'active' AND bc.barcode IS NOT NULL
-) barcodes_agg ON true
+    WHERE bc.status = 'active' AND bc.barcode IS NOT NULL
+    GROUP BY bc.inventory_item_detail_and_variant_id
+) barcodes_agg ON barcodes_agg.inventory_item_detail_and_variant_id = v.id
 
 LEFT JOIN LATERAL (
     SELECT jsonb_agg(row_to_json(cf.*)) AS custom_fields

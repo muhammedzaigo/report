@@ -72,19 +72,19 @@ LEFT JOIN user_schema.users updated_user ON i.updated_by = updated_user.id
 LEFT JOIN public.mv_inventory_item_bundle_products_agg b
     ON b.inventory_item_id = i.id
 
-LEFT JOIN LATERAL (
-    SELECT array_agg(DISTINCT t.tag ORDER BY t.tag) AS tags
+LEFT JOIN (
+    SELECT t.inventory_item_detail_and_variant_id, array_agg(DISTINCT t.tag ORDER BY t.tag) AS tags
     FROM accounting_schema.inventory_item_tags t
-    WHERE t.inventory_item_detail_and_variant_id = v.id
-      AND t.status = 'active' AND t.tag IS NOT NULL
-) tags_agg ON true
+    WHERE t.status = 'active' AND t.tag IS NOT NULL
+    GROUP BY t.inventory_item_detail_and_variant_id
+) tags_agg ON tags_agg.inventory_item_detail_and_variant_id = v.id
 
-LEFT JOIN LATERAL (
-    SELECT array_agg(DISTINCT bc.barcode ORDER BY bc.barcode) AS barcodes
+LEFT JOIN (
+    SELECT bc.inventory_item_detail_and_variant_id, array_agg(DISTINCT bc.barcode ORDER BY bc.barcode) AS barcodes
     FROM accounting_schema.inventory_item_barcodes bc
-    WHERE bc.inventory_item_detail_and_variant_id = v.id
-      AND bc.status = 'active' AND bc.barcode IS NOT NULL
-) barcodes_agg ON true
+    WHERE bc.status = 'active' AND bc.barcode IS NOT NULL
+    GROUP BY bc.inventory_item_detail_and_variant_id
+) barcodes_agg ON barcodes_agg.inventory_item_detail_and_variant_id = v.id
 
 LEFT JOIN LATERAL (
     SELECT jsonb_agg(row_to_json(cf.*)) AS custom_fields

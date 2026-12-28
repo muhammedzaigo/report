@@ -160,20 +160,20 @@ LEFT JOIN LATERAL (
     WHERE cf.job_id = l.id
 ) cf_agg ON true
 
-/* ACTIVE FOLLOWUP DATES (LATERAL) */
-LEFT JOIN LATERAL (
-    SELECT array_agg(
+/* ACTIVE FOLLOWUP DATES (grouped once, not per row) */
+LEFT JOIN (
+    SELECT fu.lead_id, array_agg(
         fu.date
         ORDER BY
             CASE WHEN fu.date >= CURRENT_DATE THEN 0 ELSE 1 END,
             fu.date
     ) AS active_followup_dates
     FROM job_schema.followups fu
-    WHERE fu.lead_id = l.id
-      AND fu.status = 'active'
+    WHERE fu.status = 'active'
       AND fu.is_followup_completed = false
       AND fu.date IS NOT NULL
-) fu_agg ON true
+    GROUP BY fu.lead_id
+) fu_agg ON fu_agg.lead_id = l.id
 
 WHERE l.status NOT IN ('deleted', 'draft')
 
