@@ -1,5 +1,5 @@
 CREATE MATERIALIZED VIEW public.mv_amc_custom_fields AS
--- Fetch the options once; a lookup per value would be a remote query per row
+-- Fetch the options once (a lookup per value would be a remote query per row)
 WITH opts AS MATERIALIZED (
     SELECT customfield_id, array_agg(id::text ORDER BY id) AS ids, array_agg(option ORDER BY id) AS options
     FROM job_schema.amc_customfield_option
