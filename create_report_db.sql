@@ -9,6 +9,47 @@
 
 
 -- ============================================================================
+-- HOW TO RUN - STEP BY STEP
+--
+-- Do NOT run this whole file at once: the steps use different databases.
+-- In pgAdmin, open a Query Tool on the database shown, select that step, press F5.
+-- Run everything as a superuser (postgres).
+--
+--  Step  Connect to                    What it does
+--  ----  ----------------------------  ------------------------------------------
+--  1A    dev_getfieldy_job_db          Create report_reader, grant read access
+--  1B    dev_getfieldy_db              Same, for the user database
+--  1C    dev_getfieldy_tracking_db     Same, for the tracking database
+--  1D    dev_getfieldy_accounting_db   Same, for the accounting database
+--  2A    postgres                      Create reporting_user
+--  2B    postgres                      Create reporting_db (run this statement alone)
+--  2C    postgres                      Grant reporting_db to reporting_user
+--  3     reporting_db                  Install postgres_fdw
+--  4     reporting_db                  Create the 4 foreign servers
+--  5     reporting_db                  Create user mappings
+--  6     reporting_db                  Create the 4 schemas
+--  7     reporting_db                  Grant permissions to reporting_user
+--  8     reporting_db                  Create enums, import foreign tables
+--  9     reporting_db                  Verify the foreign tables return data
+--  10    reporting_db                  Create the views (MV/create_modules.sql)
+--  11    reporting_db                  Make reporting_user the owner of the views
+--  12    reporting_db                  Create the sync log (MV/report_sync_logs.sql)
+--  13    reporting_db                  Final check, then configure backend-job-app
+--
+-- Before you start:
+--   * Migrations are applied on the job, user, tracking and accounting databases.
+--   * Database names, passwords, and host/port (step 4) match your environment.
+--     The report_reader password must be the same in steps 1 and 5.
+--   * The host in step 4 is reachable FROM the PostgreSQL server, not from your PC.
+--
+-- Re-running:
+--   * Skip 2B if reporting_db already exists; CREATE DATABASE would fail.
+--   * Steps 4 and 8 drop the foreign tables AND every materialized view built on
+--     them. After step 4, repeat steps 5 and 7-11. After step 8, repeat 9-11.
+-- ============================================================================
+
+
+-- ============================================================================
 -- STEP 1: CONFIGURE MICROSERVICE DATABASES
 -- Run as superuser in each respective database
 -- ============================================================================
@@ -431,9 +472,29 @@ SELECT COUNT(*) AS invoice_count FROM accounting_schema.invoices;
 SELECT COUNT(*) AS estimate_count FROM accounting_schema.estimates;
 
 
+-- ============================================================================
+-- STEP 10: CREATE MATERIALIZED VIEWS
+-- Execute in 'reporting_db' (as superuser / postgres)
+-- ============================================================================
 
-GRANT SELECT ON TABLE public.mv_users TO reporting_user;
+-- Open MV/create_modules.sql in the Query Tool and run the whole file.
+-- It also grants reporting_user SELECT on the foreign tables.
+-- It uses plain CREATE, so it fails if the views already exist.
+
+-- Verify (should return 51)
+SELECT COUNT(*) AS mv_count FROM pg_matviews WHERE schemaname = 'public';
+
+
+-- ============================================================================
+-- STEP 11: MAKE REPORTING_USER THE OWNER OF THE MATERIALIZED VIEWS
+-- Execute in 'reporting_db' (as superuser / postgres), after step 10
+-- Ownership covers both reading and REFRESH; SELECT alone does not allow REFRESH.
+-- ============================================================================
+
+RESET ROLE;
+
 GRANT USAGE ON SCHEMA public TO reporting_user;
+
 DO $$
 DECLARE
     mv RECORD;
@@ -442,11 +503,49 @@ BEGIN
         SELECT schemaname, matviewname
         FROM pg_matviews
         WHERE schemaname = 'public'
+          AND matviewowner <> 'reporting_user'
     LOOP
         EXECUTE format(
-            'GRANT SELECT ON TABLE %I.%I TO reporting_user',
+            'ALTER MATERIALIZED VIEW %I.%I OWNER TO reporting_user',
             mv.schemaname,
             mv.matviewname
         );
     END LOOP;
 END $$;
+
+
+-- ============================================================================
+-- STEP 12: CREATE THE SYNC LOG TABLE
+-- Execute in 'reporting_db' (as superuser / postgres)
+-- ============================================================================
+
+-- Open MV/report_sync_logs.sql in the Query Tool and run the whole file.
+-- It leaves the session as reporting_user; step 13 starts with RESET ROLE.
+
+
+-- ============================================================================
+-- STEP 13: FINAL CHECK AND APP CONFIGURATION
+-- Execute in 'reporting_db'
+-- ============================================================================
+
+RESET ROLE;
+
+-- Should return one row: reporting_user | 51
+SELECT matviewowner, COUNT(*) AS mv_count
+FROM pg_matviews
+WHERE schemaname = 'public'
+GROUP BY matviewowner;
+
+-- Test read and refresh as the application user
+SET ROLE reporting_user;
+REFRESH MATERIALIZED VIEW public.mv_user_custom_fields;
+SELECT COUNT(*) AS mv_user_count FROM public.mv_users;
+SELECT COUNT(*) AS sync_log_count FROM public.report_sync_logs;
+RESET ROLE;
+
+-- Then set this in the backend-job-app environment and restart the app:
+--   REPORT_DATABASE_URL=postgresql+asyncpg://reporting_user:<password>@<host>:5432/reporting_db
+-- URL-encode special characters in the password (for example @ becomes %40).
+--
+-- To refresh data later, use MV/refresh_modules.sql.
+-- After source table changes, use MV/run_all_mvs_parallel.sh, then repeat step 11.
